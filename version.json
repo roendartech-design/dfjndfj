@@ -1,7 +1,7 @@
 {
-  "versionCode": 58,
-  "versionName": "10.1",
-  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.1.apk",
-  "changelog": "Home feed ranking: highest-rated and newest titles first, popular/animation/kids shelves earlier, real shelf names instead of a fake Trending label.",
+  "versionCode": 59,
+  "versionName": "10.2",
+  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.2.apk",
+  "changelog": "Live Sports section at the top of Live TV (free football streams, grouped by league, live first). Stronger adult-title filter for shelves. Sports API quota errors are shown clearly.",
   "force": false
 }
