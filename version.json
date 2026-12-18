@@ -1,7 +1,7 @@
 {
-  "versionCode": 54,
-  "versionName": "8.9",
-  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-8.9.apk",
-  "changelog": "Adult titles hidden from Home/Movies (still searchable). Genre-first categories. Quality and speed buttons now work directly on tap. Narrow-screen header fixes.",
+  "versionCode": 56,
+  "versionName": "9.1",
+  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-9.1.apk",
+  "changelog": "Cast retry with direct URL, Watch Again and New Releases shelves, downloads badge, genre-first categories, adult titles hidden from browse (searchable), working quality/speed buttons.",
   "force": false
 }
