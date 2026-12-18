@@ -1,7 +1,7 @@
 {
-  "versionCode": 57,
-  "versionName": "10.0",
-  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.0.apk",
-  "changelog": "Final release: Netflix-style home (Top 10, My List, Watch Again, New Releases, Continue Watching), 5 profiles, KeyAuth licensing, 3-server ad-free player, 7 embed fixes, cast retry, sleep timer, PIN lock, downloads badge, speed memory, and more.",
+  "versionCode": 58,
+  "versionName": "10.1",
+  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.1.apk",
+  "changelog": "Home feed ranking: highest-rated and newest titles first, popular/animation/kids shelves earlier, real shelf names instead of a fake Trending label.",
   "force": false
 }
