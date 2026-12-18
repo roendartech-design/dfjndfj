@@ -1,7 +1,7 @@
 {
-  "versionCode": 44,
-  "versionName": "7.9",
-  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-7.9.apk",
-  "changelog": "Live TV speed fixes, EmbedMaster server, Porn section with Eporner fallback, signed release build.",
+  "versionCode": 45,
+  "versionName": "8.0",
+  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-8.0.apk",
+  "changelog": "Porn section now uses the free keyless Eporner library with instant cache and paging. Faster loading, player fixes.",
   "force": false
 }
