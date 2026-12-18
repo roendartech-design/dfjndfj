@@ -1,7 +1,7 @@
 {
-  "versionCode": 49,
-  "versionName": "8.4",
-  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-8.4.apk",
-  "changelog": "Embed players now grant protected-media (DRM) permission so video plays inside the app instead of showing black.",
+  "versionCode": 50,
+  "versionName": "8.5",
+  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-8.5.apk",
+  "changelog": "Porn player now captures the real media URL from the embed and plays it with the app's native ExoPlayer (better codec support, own controls).",
   "force": false
 }
