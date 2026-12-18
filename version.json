@@ -1,7 +1,7 @@
 {
-  "versionCode": 59,
-  "versionName": "10.2",
-  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.2.apk",
-  "changelog": "Live Sports section at the top of Live TV (free football streams, grouped by league, live first). Stronger adult-title filter for shelves. Sports API quota errors are shown clearly.",
+  "versionCode": 60,
+  "versionName": "10.3",
+  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.3.apk",
+  "changelog": "Sports player now loads the stream inside a non-sandboxed iframe from its own origin (fixes 'direct access not permitted').",
   "force": false
 }
