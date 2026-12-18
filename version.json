@@ -1,7 +1,7 @@
 {
-  "versionCode": 53,
-  "versionName": "8.8",
-  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-8.8.apk",
-  "changelog": "Home header no longer overflows on small screens (buttons were pushed off-screen). Bottom bar labels fit. Movies/Anime tabs always load a category.",
+  "versionCode": 54,
+  "versionName": "8.9",
+  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-8.9.apk",
+  "changelog": "Adult titles hidden from Home/Movies (still searchable). Genre-first categories. Quality and speed buttons now work directly on tap. Narrow-screen header fixes.",
   "force": false
 }
