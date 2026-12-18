@@ -1,7 +1,7 @@
 {
-  "versionCode": 47,
-  "versionName": "8.2",
-  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-8.2.apk",
-  "changelog": "Porn player now truly fullscreen with expanded iframe filling, browser user agent and loading indicator.",
+  "versionCode": 48,
+  "versionName": "8.3",
+  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-8.3.apk",
+  "changelog": "Embed player fixes: sub-frame navigation no longer blocked, EmbedMaster allowed, browser fallback button, console logging.",
   "force": false
 }
