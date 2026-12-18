@@ -1,7 +1,7 @@
 {
-  "versionCode": 51,
-  "versionName": "8.6",
-  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-8.6.apk",
-  "changelog": "Adult player now has two sources with a fallback switcher (primary + keyless Eporner search) and native ExoPlayer handoff.",
+  "versionCode": 52,
+  "versionName": "8.7",
+  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-8.7.apk",
+  "changelog": "Removed the adult section completely. Added My List shelf and Surprise Me on Home.",
   "force": false
 }
