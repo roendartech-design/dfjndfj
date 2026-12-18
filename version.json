@@ -1,1 +1,1 @@
-{"versionCode":63,"versionName":"10.6","url":"https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.6.apk","changelog":"Sports player now captures the real HLS/mp4 URL and plays it with native ExoPlayer controls.","force":false}
+{"versionCode":64,"versionName":"10.7","url":"https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.7.apk","changelog":"Removed the sports stream source. Kept Live Scores (Football, Basketball, NBA) from API-SPORTS.","force":false}
