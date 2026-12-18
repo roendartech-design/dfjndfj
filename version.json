@@ -1,7 +1,7 @@
 {
-  "versionCode": 50,
-  "versionName": "8.5",
-  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-8.5.apk",
-  "changelog": "Porn player now captures the real media URL from the embed and plays it with the app's native ExoPlayer (better codec support, own controls).",
+  "versionCode": 51,
+  "versionName": "8.6",
+  "url": "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-8.6.apk",
+  "changelog": "Adult player now has two sources with a fallback switcher (primary + keyless Eporner search) and native ExoPlayer handoff.",
   "force": false
 }
