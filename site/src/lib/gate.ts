@@ -29,6 +29,8 @@ export interface AccountResult {
   error?: string;
   plan?: string;
   expiry?: number;
+  session?: string;
+  username?: string;
 }
 
 export interface LicenseResult extends AccountResult {}
@@ -82,11 +84,29 @@ export async function loginWithAccount(username: string, password: string): Prom
       error?: string;
       plan?: string;
       expiry?: number;
+      session?: string;
+      username?: string;
     };
     if (!response.ok) return { ok: false, error: data.message ?? data.error ?? "Could not sign in." };
     if (!data.valid) return { ok: false, error: data.message ?? "Wrong username or password." };
-    return { ok: true, plan: data.plan, expiry: data.expiry };
+    return { ok: true, plan: data.plan, expiry: data.expiry, session: data.session, username: data.username };
   } catch {
     return { ok: false, error: "Could not reach MaceFlix. Check your connection." };
+  }
+}
+
+/** Re-checks a stored account session; false when the account was revoked/expired. */
+export async function checkAccountSession(username: string, token: string): Promise<boolean> {
+  try {
+    const response = await fetch("/.netlify/functions/license", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "session", username, token }),
+    });
+    const data = (await response.json().catch(() => ({}))) as { valid?: boolean };
+    return Boolean(data.valid);
+  } catch {
+    // Network down: keep the user signed in; revocation is checked when online.
+    return true;
   }
 }

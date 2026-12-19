@@ -97,7 +97,22 @@ export default async function handler(req) {
   }
   const action = body.action || url.searchParams.get("action") || "";
 
+  const clientIp =
+    req.headers.get("x-nf-client-connection-ip") ||
+    (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() ||
+    "";
+
   try {
+    if (clientIp) {
+      const ipData = await loadData();
+      const blocked = Array.isArray(ipData.blockedIps) ? ipData.blockedIps : [];
+      if (blocked.includes(clientIp)) {
+        return json(403, {
+          valid: false,
+          error: "This IP address is blocked. Contact @HisenOG for support.",
+        });
+      }
+    }
     /* -- Device validation (APK + account tool + site) ------------------- */
     if (action === "validate") {
       const key = normalizeKey(body.key);
@@ -129,11 +144,12 @@ export default async function handler(req) {
         await new Promise((resolve) => setTimeout(resolve, 250));
         return json(200, { valid: false, message: "HWID doesn't match. Ask @HisenOG for a HWID reset." });
       }
+      license.lastIp = clientIp;
       if (!license.hwid) {
         license.hwid = hwid;
         license.boundAt = nowSec();
-        await saveData(data);
       }
+      await saveData(data);
 
       return json(
         200,
@@ -412,12 +428,29 @@ export default async function handler(req) {
 
       if (action === "admin_delete") {
         const key = normalizeKey(body.key);
-        const license = data.licenses.find((item) => item.key === key);
-        if (!license) return json(404, { error: "License not found" });
-        license.status = "deleted";
-        license.deletedAt = nowSec();
+        const before = data.licenses.length;
+        data.licenses = data.licenses.filter((item) => item.key !== key);
+        if (data.licenses.length === before) return json(404, { error: "License not found" });
         await saveData(data);
         return json(200, { key, deleted: true });
+      }
+
+      if (action === "admin_ban_ip") {
+        const ip = String(body.ip || "").trim();
+        if (!ip) return json(400, { error: "ip is required" });
+        data.blockedIps = Array.isArray(data.blockedIps) ? data.blockedIps : [];
+        if (!data.blockedIps.includes(ip)) data.blockedIps.push(ip);
+        await saveData(data);
+        return json(200, { banned: ip, blockedIps: data.blockedIps });
+      }
+
+      if (action === "admin_unban_ip") {
+        const ip = String(body.ip || "").trim();
+        data.blockedIps = (Array.isArray(data.blockedIps) ? data.blockedIps : []).filter(
+          (value) => value !== ip
+        );
+        await saveData(data);
+        return json(200, { unbanned: ip, blockedIps: data.blockedIps });
       }
 
       if (action === "admin_list") {

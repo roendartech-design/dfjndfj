@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Brand } from "../components/Brand";
 import { Spinner } from "../components/States";
-import { getGateStatus, loginWithAccount, type GateStatus } from "../lib/gate";
+import { checkAccountSession, getGateStatus, loginWithAccount, type GateStatus } from "../lib/gate";
 
 const GATE_CACHE_KEY = "maceflix:gate-cache";
-const GATE_CACHE_TTL = 1000 * 60 * 60 * 24 * 30;
+const GATE_CACHE_TTL = 1000 * 60 * 60 * 6;
 const RECHECK_MS = 1000 * 60 * 60;
 
 function readGateCache(): GateStatus | null {
@@ -92,6 +92,41 @@ export function SiteGate({ children }: { children: ReactNode }) {
     return () => window.clearInterval(timer);
   }, [status?.unlocked]);
 
+  // A revoked or expired account must not stay signed in from the cache.
+  useEffect(() => {
+    let timer: number | undefined;
+    const verify = () => {
+      let raw: string | null = null;
+      try {
+        raw = localStorage.getItem("maceflix:account");
+      } catch {
+        raw = null;
+      }
+      if (!raw) return;
+      try {
+        const saved = JSON.parse(raw) as { username?: string; session?: string };
+        if (!saved.username || !saved.session) return;
+        void checkAccountSession(saved.username, saved.session).then((valid) => {
+          if (valid) return;
+          try {
+            localStorage.removeItem("maceflix:account");
+            localStorage.removeItem(GATE_CACHE_KEY);
+          } catch {
+            /* storage blocked */
+          }
+          setStatus({ enabled: true, unlocked: false });
+        });
+      } catch {
+        /* malformed cache */
+      }
+    };
+    verify();
+    timer = window.setInterval(verify, 60_000);
+    return () => {
+      if (timer) window.clearInterval(timer);
+    };
+  }, []);
+
   if (!status) {
     return (
       <div className="boot-splash">
@@ -130,6 +165,16 @@ export function SiteGate({ children }: { children: ReactNode }) {
     if (!result.ok) {
       setError(result.error ?? "Wrong username or password.");
       return;
+    }
+    if (result.session) {
+      try {
+        localStorage.setItem(
+          "maceflix:account",
+          JSON.stringify({ username: result.username ?? username, session: result.session })
+        );
+      } catch {
+        /* storage blocked */
+      }
     }
     const next: GateStatus = { enabled: true, unlocked: true };
     writeGateCache(next);

@@ -14,7 +14,7 @@ import { useLibrary } from "../app/LibraryProvider";
 import { usePlayer, type PlayTarget } from "../app/PlayerProvider";
 import { useSettings } from "../app/SettingsProvider";
 import { useToast } from "../app/ToastProvider";
-import { directStreamFor } from "../config/sources";
+import { EMBED_SERVERS, directStreamFor, embedUrlFor, getEmbedServer } from "../config/sources";
 import { resolveVideoFit } from "../lib/device";
 import { truncate } from "../lib/format";
 import { fetchDetails, fetchSeason, imageUrl } from "../services/tmdb";
@@ -160,10 +160,19 @@ function PlayerSession({ target, close }: { target: PlayTarget; close: () => voi
   }, [playerState, reloadToken, serverId]);
 
   const directUrl = directStreamFor(target.type, target.id, season, episode);
-  const servers = useMemo(
-    () => availableServers({ hasTrailer: Boolean(details?.trailerKey), directUrl }),
-    [details?.trailerKey, directUrl],
-  );
+  type UiServer = { id: string; label: string; kind: "trailer" | "direct" | "embed" };
+  const servers: UiServer[] = useMemo(() => {
+    const embeds: UiServer[] = EMBED_SERVERS.map((server) => ({
+      id: server.id,
+      label: `Server ${server.label}`,
+      kind: "embed",
+    }));
+    const extras = availableServers({
+      hasTrailer: Boolean(details?.trailerKey),
+      directUrl,
+    }) as UiServer[];
+    return [...embeds, ...extras];
+  }, [details?.trailerKey, directUrl]);
   const activeServer = servers.find((server) => server.id === serverId) ?? servers[0];
 
   const trailerUrl = details?.trailerKey
