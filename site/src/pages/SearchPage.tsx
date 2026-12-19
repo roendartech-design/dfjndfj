@@ -1,4 +1,4 @@
-import { History, Search, X } from "lucide-react";
+import { History, Search, ShieldAlert, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLibrary } from "../app/LibraryProvider";
 import { MediaCard } from "../components/MediaCard";
@@ -14,20 +14,24 @@ export function SearchPage() {
   const { library, rememberSearch, clearSearchHistory } = useLibrary();
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const [includeAdult, setIncludeAdult] = useState(false);
   const debounced = useDebounce(query.trim(), 400);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setPage(1);
-  }, [debounced]);
+  }, [debounced, includeAdult]);
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
   const results = useAsync(
-    () => (debounced.length >= 2 ? searchTitles(debounced, page) : Promise.resolve(null)),
-    [debounced, page],
+    () =>
+      debounced.length >= 2
+        ? searchTitles(debounced, page, includeAdult)
+        : Promise.resolve(null),
+    [debounced, page, includeAdult],
   );
 
   const showIdle = debounced.length < 2;
@@ -62,6 +66,22 @@ export function SearchPage() {
           </button>
         )}
       </form>
+
+      {!showIdle && (
+        <div className="search-filters">
+          <button
+            type="button"
+            className={`chip${includeAdult ? " active" : ""}`}
+            aria-pressed={includeAdult}
+            onClick={() => setIncludeAdult((value) => !value)}
+          >
+            <ShieldAlert size={13} /> Include 18+ results
+          </button>
+          <span className="muted small">
+            18+ titles stay out of browsing; they only appear in an explicit search when this is on.
+          </span>
+        </div>
+      )}
 
       {showIdle && (
         <div className="search-idle">

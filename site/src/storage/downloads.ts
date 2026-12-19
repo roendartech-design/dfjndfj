@@ -135,6 +135,9 @@ export async function startDownload(
   try {
     const response = await fetch(input.url, { signal: controller.signal });
     if (!response.ok) throw new Error(`Download failed (${response.status}).`);
+    if (!canDownload(response.url)) {
+      throw new Error("The download redirected to a source that is not authorized.");
+    }
     const total = Number(response.headers.get("content-length")) || null;
     updateMeta(input.id, { sizeBytes: total });
 

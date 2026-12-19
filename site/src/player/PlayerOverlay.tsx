@@ -14,7 +14,8 @@ import { useLibrary } from "../app/LibraryProvider";
 import { usePlayer, type PlayTarget } from "../app/PlayerProvider";
 import { useSettings } from "../app/SettingsProvider";
 import { useToast } from "../app/ToastProvider";
-import { directStreamFor } from "../config/sources";
+import { EMBED_SERVERS, directStreamFor, embedUrlFor, getEmbedServer } from "../config/sources";
+import { resolveVideoFit } from "../lib/device";
 import { truncate } from "../lib/format";
 import { fetchDetails, fetchSeason, imageUrl } from "../services/tmdb";
 import type { Episode, TitleDetail } from "../services/types";
@@ -158,11 +159,20 @@ function PlayerSession({ target, close }: { target: PlayTarget; close: () => voi
     return () => window.clearTimeout(timer);
   }, [playerState, reloadToken, serverId]);
 
-  const directUrl = directStreamFor(target.type, target.id);
-  const servers = useMemo(
-    () => availableServers({ hasTrailer: Boolean(details?.trailerKey), directUrl }),
-    [details?.trailerKey, directUrl],
-  );
+  const directUrl = directStreamFor(target.type, target.id, season, episode);
+  type UiServer = { id: string; label: string; kind: "trailer" | "direct" | "embed" };
+  const servers: UiServer[] = useMemo(() => {
+    const embeds: UiServer[] = EMBED_SERVERS.map((server) => ({
+      id: server.id,
+      label: `Server ${server.label}`,
+      kind: "embed",
+    }));
+    const extras = availableServers({
+      hasTrailer: Boolean(details?.trailerKey),
+      directUrl,
+    }) as UiServer[];
+    return [...embeds, ...extras];
+  }, [details?.trailerKey, directUrl]);
   const activeServer = servers.find((server) => server.id === serverId) ?? servers[0];
 
   const trailerUrl = details?.trailerKey
@@ -230,12 +240,7 @@ function PlayerSession({ target, close }: { target: PlayTarget; close: () => voi
     push("Marked as watched. It is now in Watch Again.", "success");
   };
 
-  const fit =
-    settings.videoFit === "auto"
-      ? settings.deviceKind === "phone"
-        ? "cover"
-        : "contain"
-      : settings.videoFit;
+  const fit = resolveVideoFit(settings.videoFit, settings.deviceKind);
 
   const subtitle =
     target.type === "tv" && season !== undefined
@@ -274,6 +279,24 @@ function PlayerSession({ target, close }: { target: PlayTarget; close: () => voi
         </header>
 
         <div className="player-stage">
+          {activeServer?.kind === "embed" && (
+            <iframe
+              key={`embed-${activeServer.id}-${target.id}-${season}-${episode}-${reloadToken}`}
+              className={`player-iframe fit-${fit}`}
+              src={embedUrlFor(
+                getEmbedServer(activeServer.id),
+                target.id,
+                target.type === "tv",
+                season ?? 1,
+                episode ?? 1,
+              )}
+              title={`${target.title} player`}
+              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+              allowFullScreen
+              onLoad={() => setPlayerState("ready")}
+            />
+          )}
+
           {activeServer?.kind === "trailer" && trailerUrl && (
             <iframe
               key={`${trailerUrl}-${reloadToken}`}
@@ -306,7 +329,16 @@ function PlayerSession({ target, close }: { target: PlayTarget; close: () => voi
               }}
               onEnded={() => {
                 library.setProgress(target.type, target.id, 1);
-                if (target.type === "tv" && settings.autoplayNext) nextEpisode();
+                if (target.type === "tv") {
+                  const hasNext = currentIndex >= 0 && currentIndex < episodes.length - 1;
+                  if (settings.autoplayNext && hasNext) {
+                    nextEpisode();
+                  } else {
+                    push("Episode finished.", "success");
+                  }
+                  return;
+                }
+                markWatched();
               }}
             />
           )}
@@ -318,14 +350,14 @@ function PlayerSession({ target, close }: { target: PlayTarget; close: () => voi
             </div>
           )}
 
-          {!loadingDetails && playerState === "loading" && (
+          {!loadingDetails && !detailsError && servers.length > 0 && playerState === "loading" && (
             <div className="player-loading">
               <Spinner label="Loading stream" />
               <span>Loading stream…</span>
             </div>
           )}
 
-          {!loadingDetails && playerState === "error" && (
+          {!loadingDetails && !detailsError && servers.length > 0 && playerState === "error" && (
             <div className="player-error">
               <h3>The stream did not load</h3>
               <p>
@@ -335,6 +367,16 @@ function PlayerSession({ target, close }: { target: PlayTarget; close: () => voi
               <button type="button" className="btn btn-primary" onClick={retry}>
                 <RotateCcw size={15} /> Retry
               </button>
+              {activeServer?.kind === "trailer" && details?.trailerKey && (
+                <a
+                  className="btn btn-secondary"
+                  href={`https://www.youtube.com/watch?v=${details.trailerKey}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open on YouTube
+                </a>
+              )}
             </div>
           )}
 

@@ -2,6 +2,7 @@ import { Info, Play } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePlayer } from "../app/PlayerProvider";
+import { useSettings } from "../app/SettingsProvider";
 import { imageUrl } from "../services/tmdb";
 import type { Title } from "../services/types";
 import { Brand } from "./Brand";
@@ -9,6 +10,7 @@ import { Brand } from "./Brand";
 export function Hero({ items }: { items: Title[] }) {
   const [index, setIndex] = useState(0);
   const { open } = usePlayer();
+  const { settings } = useSettings();
   const count = items.length;
 
   useEffect(() => {
@@ -16,10 +18,10 @@ export function Hero({ items }: { items: Title[] }) {
   }, [items]);
 
   useEffect(() => {
-    if (count < 2) return;
+    if (count < 2 || settings.reducedMotion) return;
     const timer = window.setInterval(() => setIndex((current) => (current + 1) % count), 8000);
     return () => window.clearInterval(timer);
-  }, [count]);
+  }, [count, settings.reducedMotion]);
 
   const active = useMemo(() => (count ? items[index % count] : null), [items, index, count]);
   if (!active) return null;
@@ -56,8 +58,12 @@ export function Hero({ items }: { items: Title[] }) {
           <button type="button" className="btn btn-primary" onClick={() => open(active)}>
             <Play size={18} fill="currentColor" /> Watch Now
           </button>
-          <Link to={`/title/${active.type}/${active.id}`} className="btn btn-secondary">
-            <Info size={17} /> More Info
+          <Link
+            to={`/title/${active.type}/${active.id}`}
+            className="btn btn-secondary"
+            aria-label={`More Info about ${active.title}`}
+          >
+            <Info size={17} /> More Info<span className="sr-only"> about {active.title}</span>
           </Link>
         </div>
       </div>

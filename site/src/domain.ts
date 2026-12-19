@@ -53,7 +53,6 @@ export interface Settings {
   pin: PinRecord | null;
   lockOnLoad: boolean;
   devtoolsDeterrents: boolean;
-  deviceDetectionConsent: boolean;
   deviceKind: string | null;
   lastServer: string;
   autoplayNext: boolean;

@@ -2,9 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useSettings } from "../app/SettingsProvider";
 import { Brand } from "../components/Brand";
 import { PinPad } from "../components/PinPad";
-import { verifyPin } from "../storage/pin";
-
-const UNLOCK_KEY = "maceflix:unlocked";
+import { isUnlockedInSession, markUnlockedInSession, verifyPin } from "../storage/pin";
 
 /**
  * Optional 4-digit app lock. The PIN is stored as a salted SHA-256 hash in
@@ -13,7 +11,7 @@ const UNLOCK_KEY = "maceflix:unlocked";
  */
 export function AppLock({ children }: { children: ReactNode }) {
   const { settings } = useSettings();
-  const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem(UNLOCK_KEY) === "1");
+  const [unlocked, setUnlocked] = useState(isUnlockedInSession);
   const [pin, setPin] = useState("");
   const [error, setError] = useState(false);
   const [attempts, setAttempts] = useState(0);
@@ -36,7 +34,7 @@ export function AppLock({ children }: { children: ReactNode }) {
     verifyPin(pin, settings.pin).then((ok) => {
       if (!active) return;
       if (ok) {
-        sessionStorage.setItem(UNLOCK_KEY, "1");
+        markUnlockedInSession();
         setUnlocked(true);
       } else {
         setError(true);

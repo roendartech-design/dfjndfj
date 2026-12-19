@@ -201,10 +201,10 @@ export async function fetchBrowse(type: MediaType, params: BrowseParams = {}): P
     "vote_count.gte": 25,
   };
 
-  const genres: string[] = [];
-  if (params.anime) genres.push(String(ANIME_GENRE));
-  if (params.genre) genres.push(String(params.genre));
-  if (genres.length) query.with_genres = genres.join(",");
+  const genres = new Set<string>();
+  if (params.anime) genres.add(String(ANIME_GENRE));
+  if (params.genre) genres.add(String(params.genre));
+  if (genres.size) query.with_genres = [...genres].join(",");
   if (params.japaneseOnly) query.with_original_language = "ja";
   if (type === "tv") query.without_genres = "10767,10763";
 
@@ -215,8 +215,12 @@ export async function fetchBrowse(type: MediaType, params: BrowseParams = {}): P
   };
 }
 
-export async function searchTitles(query: string, page = 1): Promise<BrowseResult> {
-  const data = await tmdbGet<RawPage>("/search/multi", { query, page, include_adult: "false" });
+export async function searchTitles(query: string, page = 1, includeAdult = false): Promise<BrowseResult> {
+  const data = await tmdbGet<RawPage>("/search/multi", {
+    query,
+    page,
+    include_adult: includeAdult ? "true" : "false",
+  });
   // Titles only (never people), no poster requirement, adult flags kept so the
   // UI can badge them; browsing rows hide them.
   const items = data.results

@@ -14,7 +14,9 @@
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.15",
     "lucide-react": "^0.575.0",
+    "nodemailer": "^10.6.8",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.0.0"

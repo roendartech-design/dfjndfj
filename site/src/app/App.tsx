@@ -13,6 +13,7 @@ import { Toasts } from "../components/Toasts";
 import { installDeterrents } from "../lib/deterrents";
 import { AnimePage, MoviesPage, SeriesPage } from "../pages/CataloguePages";
 import { DetailsPage } from "../pages/DetailsPage";
+import { DownloadPage } from "../pages/DownloadPage";
 import { DownloadsPage } from "../pages/DownloadsPage";
 import { HomePage } from "../pages/HomePage";
 import { InstallPage } from "../pages/InstallPage";
@@ -21,6 +22,7 @@ import { NotFoundPage } from "../pages/NotFoundPage";
 import { ProfilesPage } from "../pages/ProfilesPage";
 import { SearchPage } from "../pages/SearchPage";
 import { SettingsPage } from "../pages/SettingsPage";
+import { AdminPage } from "../pages/AdminPage";
 import { PlayerOverlay } from "../player/PlayerOverlay";
 
 function Deterrents() {
@@ -46,6 +48,7 @@ export function App() {
                     <ScrollToTop />
                     <Routes>
                       <Route path="/install" element={<InstallPage />} />
+                      <Route path="/download" element={<DownloadPage />} />
                       <Route path="/profiles" element={<ProfilesPage />} />
                       <Route element={<Layout />}>
                         <Route index element={<HomePage />} />
@@ -56,6 +59,7 @@ export function App() {
                         <Route path="/my-list" element={<MyListPage />} />
                         <Route path="/downloads" element={<DownloadsPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/admin" element={<AdminPage />} />
                         <Route path="/title/:type/:id" element={<DetailsPage />} />
                         <Route path="*" element={<NotFoundPage />} />
                       </Route>

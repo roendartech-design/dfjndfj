@@ -102,7 +102,7 @@ export default async function handler(req) {
     status: upstream.status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": upstream.ok ? "public, max-age=300, s-maxage=900" : "no-store",
+      "cache-control": upstream.ok && !gateEnabled() ? "public, max-age=300, s-maxage=900" : "private, no-store",
     },
   });
 }
