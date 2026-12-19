@@ -9,6 +9,7 @@ interface AdminLicense {
   status?: string;
   state?: string;
   lastIp?: string;
+  shared?: boolean;
 }
 
 async function callLicense(body: Record<string, unknown>, token: string): Promise<any> {
@@ -141,6 +142,38 @@ export function AdminPage() {
       </div>
 
       <div className="card" style={{ marginBottom: 18 }}>
+        <h2>Trial key maker</h2>
+        <p className="muted" style={{ margin: "4px 0 10px", fontSize: 12 }}>
+          One shared key everyone can use, until it expires. Max 3 days.
+        </p>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end" }}>
+          <label className="field" style={{ width: 140 }}>
+            <span>Days (1-3)</span>
+            <input value={days} onChange={(event) => setDays(event.target.value)} />
+          </label>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!token || busy}
+            onClick={() =>
+              void run(
+                {
+                  action: "admin_create",
+                  amount: 1,
+                  plan: "Trial",
+                  durationDays: Math.max(1, Math.min(3, parseInt(days, 10) || 1)),
+                  shared: true
+                },
+                "Trial key created."
+              )
+            }
+          >
+            Create trial key
+          </button>
+        </div>
+      </div>
+
+      <div className="card" style={{ marginBottom: 18 }}>
         <h2>Create account</h2>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end" }}>
           <label className="field" style={{ width: 160 }}>
@@ -228,6 +261,7 @@ export function AdminPage() {
                     {license.username ? ` · account ${license.username}` : ""}
                     {license.hwid ? " · device linked" : " · no device"}
                     {license.lastIp ? ` · IP ${license.lastIp}` : ""}
+                    {license.shared ? " · TRIAL (shared)" : ""}
                   </div>
                 </div>
                 <span style={{ fontSize: 12, alignSelf: "center" }}>{license.state || license.status || ""}</span>

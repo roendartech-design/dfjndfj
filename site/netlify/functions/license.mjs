@@ -140,12 +140,12 @@ export default async function handler(req) {
         return json(200, { valid: false, message: "This device has been blocked. Contact @HisenOG for support." });
       }
 
-      if (license.hwid && license.hwid.toLowerCase() !== hwid) {
+      if (!license.shared && license.hwid && license.hwid.toLowerCase() !== hwid) {
         await new Promise((resolve) => setTimeout(resolve, 250));
         return json(200, { valid: false, message: "HWID doesn't match. Ask @HisenOG for a HWID reset." });
       }
       license.lastIp = clientIp;
-      if (!license.hwid) {
+      if (!license.shared && !license.hwid) {
         license.hwid = hwid;
         license.boundAt = nowSec();
       }
@@ -272,7 +272,10 @@ export default async function handler(req) {
       if (action === "admin_create") {
         const amount = Math.max(1, Math.min(100, parseInt(body.amount, 10) || 1));
         const plan = String(body.plan || "standard").slice(0, 32);
-        const durationDays = parseInt(body.durationDays, 10) || 0; // 0 = lifetime
+        const requestedDays = parseInt(body.durationDays, 10) || 0; // 0 = lifetime
+        const shared = Boolean(body.shared);
+        // Trial (shared) keys are usable by everyone and capped at 3 days.
+        const durationDays = shared ? Math.max(1, Math.min(3, requestedDays || 3)) : requestedDays;
         const expiry = durationDays > 0 ? nowSec() + durationDays * 86400 : 0;
         const created = [];
         for (let i = 0; i < amount; i += 1) {
@@ -283,6 +286,7 @@ export default async function handler(req) {
             plan,
             expiry,
             hwid: "",
+            shared,
             status: "active",
             createdAt: nowSec(),
           };
