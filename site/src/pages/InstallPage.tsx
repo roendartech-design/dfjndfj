@@ -16,7 +16,6 @@ import { useProfiles } from "../app/ProfileProvider";
 import { useToast } from "../app/ToastProvider";
 import { Brand } from "../components/Brand";
 import { useInstallPrompt } from "../lib/useInstallPrompt";
-import { resolveApkLink } from "../lib/apk";
 import { useSettings } from "../app/SettingsProvider";
 
 const FEATURES = [
@@ -68,26 +67,21 @@ export function InstallPage() {
   const { push } = useToast();
   const navigate = useNavigate();
   const [tab, setTab] = useState<keyof typeof INSTRUCTIONS>("iphone");
-  const [apkBusy, setApkBusy] = useState(false);
 
   const start = () => navigate("/profiles");
   const instructions = INSTRUCTIONS[tab];
 
   const install = async () => {
+    if (installed) {
+      navigate("/");
+      return;
+    }
     if (canInstall) {
       const outcome = await promptInstall();
       if (outcome === "accepted") push("MaceFlix is installing.", "success");
       return;
     }
     document.getElementById("install-steps")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
-  const openApk = async () => {
-    setApkBusy(true);
-    const link = await resolveApkLink();
-    setApkBusy(false);
-    if (link) window.location.href = link;
-    else push("Could not reach the APK update feed. Check the connection or use the PWA install.", "error");
   };
 
   return (
@@ -129,8 +123,8 @@ export function InstallPage() {
               Get started <ArrowRight size={18} />
             </button>
           </div>
-          <button type="button" className="apk-link" onClick={openApk} disabled={apkBusy}>
-            {apkBusy ? "Checking the Android update feed…" : "Android phone or TV? Get the APK →"}
+          <button type="button" className="apk-link" onClick={() => navigate("/download")}>
+            Android phone or TV? Get the APK →
           </button>
           <p className="install-note">
             {settings.theme === "oled" ? "OLED theme is on. " : ""}Free to install · No sign-in required ·
@@ -201,6 +195,7 @@ export function InstallPage() {
         <nav>
           <Link to="/profiles">Profiles</Link>
           <Link to="/settings">Settings</Link>
+          <Link to="/download">Android APK</Link>
         </nav>
       </footer>
     </div>

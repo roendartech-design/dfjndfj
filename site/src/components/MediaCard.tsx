@@ -39,6 +39,7 @@ export function MediaCard({
   const { push } = useToast();
   const saved = inMyList(item.type, item.id);
   const poster = imageUrl(item.poster, "w300");
+  const href = `/title/${item.type}/${item.id}`;
 
   const quickPlay = (event: ReactMouseEvent) => {
     event.preventDefault();
@@ -66,12 +67,8 @@ export function MediaCard({
           {rank}
         </span>
       )}
-      <Link
-        to={`/title/${item.type}/${item.id}`}
-        className="card-link"
-        aria-label={`${item.title} (${item.year}) - ${item.type === "tv" ? "series" : "movie"}`}
-      >
-        <div className="poster-frame">
+      <div className="poster-frame">
+        <Link to={href} className="poster-link">
           {poster ? (
             <img src={poster} alt="" loading="lazy" decoding="async" />
           ) : (
@@ -86,36 +83,42 @@ export function MediaCard({
           )}
           {badge && <span className="card-badge">{badge}</span>}
           {item.adult && <span className="card-badge adult">18+</span>}
-          <div className="card-overlay">
-            <div className="card-actions">
-              <button type="button" className="card-action primary" onClick={quickPlay} aria-label={`Play ${item.title}`}>
-                <Play size={16} fill="currentColor" />
-              </button>
-              <button
-                type="button"
-                className="card-action"
-                onClick={quickSave}
-                aria-label={saved ? `Remove ${item.title} from My List` : `Add ${item.title} to My List`}
-              >
-                {saved ? <Check size={16} /> : <Plus size={16} />}
-              </button>
-              {onRemove && (
-                <button type="button" className="card-action" onClick={remove} aria-label={`Remove ${item.title}`}>
-                  ×
-                </button>
-              )}
-            </div>
-          </div>
           {typeof progress === "number" && (
             <span className="card-progress" aria-hidden="true">
               <span style={{ width: `${Math.round(progress * 100)}%` }} />
             </span>
           )}
+          <span className="sr-only">
+            {item.title}
+            {item.year ? ` (${item.year})` : ""}, {item.type === "tv" ? "series" : "movie"}
+          </span>
+        </Link>
+
+        <div className="card-overlay">
+          <div className="card-actions">
+            <button type="button" className="card-action primary" onClick={quickPlay} aria-label={`Play ${item.title}`}>
+              <Play size={16} fill="currentColor" />
+            </button>
+            <button
+              type="button"
+              className="card-action"
+              onClick={quickSave}
+              aria-label={saved ? `Remove ${item.title} from My List` : `Add ${item.title} to My List`}
+            >
+              {saved ? <Check size={16} /> : <Plus size={16} />}
+            </button>
+            {onRemove && (
+              <button type="button" className="card-action" onClick={remove} aria-label={`Remove ${item.title}`}>
+                ×
+              </button>
+            )}
+          </div>
         </div>
-        <div className="card-meta">
-          <p className="card-title">{item.title}</p>
-          <p className="card-sub">{caption ?? [item.year, item.type === "tv" ? "Series" : "Movie"].filter(Boolean).join(" · ")}</p>
-        </div>
+      </div>
+
+      <Link to={href} className="card-meta">
+        <p className="card-title">{item.title}</p>
+        <p className="card-sub">{caption ?? [item.year, item.type === "tv" ? "Series" : "Movie"].filter(Boolean).join(" · ")}</p>
       </Link>
     </div>
   );

@@ -57,7 +57,8 @@ export async function createGateCookie(ttlMs = 1000 * 60 * 60 * 24 * 30) {
   const expires = Date.now() + ttlMs;
   const signature = await sign(String(expires));
   const maxAge = Math.floor(ttlMs / 1000);
-  const secure = (process.env.URL ?? "").startsWith("https") ? "; Secure" : "";
+  const deployed = Boolean(process.env.CONTEXT) || (process.env.URL ?? "").startsWith("https");
+  const secure = deployed ? "; Secure" : "";
   return `${COOKIE_NAME}=${expires}.${signature}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
 }
 

@@ -13,6 +13,7 @@ import { Toasts } from "../components/Toasts";
 import { installDeterrents } from "../lib/deterrents";
 import { AnimePage, MoviesPage, SeriesPage } from "../pages/CataloguePages";
 import { DetailsPage } from "../pages/DetailsPage";
+import { DownloadPage } from "../pages/DownloadPage";
 import { DownloadsPage } from "../pages/DownloadsPage";
 import { HomePage } from "../pages/HomePage";
 import { InstallPage } from "../pages/InstallPage";
@@ -46,6 +47,7 @@ export function App() {
                     <ScrollToTop />
                     <Routes>
                       <Route path="/install" element={<InstallPage />} />
+                      <Route path="/download" element={<DownloadPage />} />
                       <Route path="/profiles" element={<ProfilesPage />} />
                       <Route element={<Layout />}>
                         <Route index element={<HomePage />} />

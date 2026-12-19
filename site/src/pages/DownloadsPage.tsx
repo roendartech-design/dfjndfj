@@ -1,12 +1,14 @@
-import { Download, HardDrive, Trash2, X } from "lucide-react";
+import { Download, HardDrive, Play, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "../app/ToastProvider";
+import { Modal } from "../components/Modal";
 import { AUTHORIZED_DOWNLOADS, AUTHORIZED_DOWNLOAD_HOSTS } from "../config/sources";
 import {
   cancelDownload,
   clearDownloads,
   deleteDownload,
   formatBytes,
+  getDownloadBlob,
   listDownloads,
   startDownload,
   storageInfo,
@@ -18,6 +20,8 @@ export function DownloadsPage() {
   const { push } = useToast();
   const [downloads, setDownloads] = useState<DownloadItem[]>(() => listDownloads());
   const [info, setInfo] = useState<StorageInfo | null>(null);
+  const [playing, setPlaying] = useState<DownloadItem | null>(null);
+  const [playUrl, setPlayUrl] = useState<string | null>(null);
 
   const refreshInfo = useCallback(() => {
     storageInfo()
@@ -28,6 +32,32 @@ export function DownloadsPage() {
   useEffect(() => {
     refreshInfo();
   }, [downloads, refreshInfo]);
+
+  const closePlayer = useCallback(() => {
+    setPlaying(null);
+    setPlayUrl((url) => {
+      if (url) URL.revokeObjectURL(url);
+      return null;
+    });
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (playUrl) URL.revokeObjectURL(playUrl);
+    },
+    [playUrl],
+  );
+
+  const play = async (item: DownloadItem) => {
+    const blob = await getDownloadBlob(item.id);
+    if (!blob) {
+      push("That offline file is no longer available. Download it again.", "error");
+      return;
+    }
+    closePlayer();
+    setPlaying(item);
+    setPlayUrl(URL.createObjectURL(blob));
+  };
 
   const download = async (item: (typeof AUTHORIZED_DOWNLOADS)[number]) => {
     try {
@@ -100,6 +130,7 @@ export function DownloadsPage() {
               type="button"
               className="btn btn-ghost btn-sm"
               onClick={async () => {
+                closePlayer();
                 await clearDownloads();
                 setDownloads([]);
                 push("All downloads deleted.");
@@ -153,23 +184,53 @@ export function DownloadsPage() {
                     <X size={17} />
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    className="icon-btn danger"
-                    onClick={async () => {
-                      setDownloads(await deleteDownload(item.id));
-                      push("Download deleted.");
-                    }}
-                    aria-label={`Delete ${item.title}`}
-                  >
-                    <Trash2 size={17} />
-                  </button>
+                  <div className="download-actions">
+                    {item.status === "done" && (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => void play(item)}
+                        aria-label={`Play ${item.title} offline`}
+                      >
+                        <Play size={17} fill="currentColor" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="icon-btn danger"
+                      onClick={async () => {
+                        if (playing?.id === item.id) closePlayer();
+                        setDownloads(await deleteDownload(item.id));
+                        push("Download deleted.");
+                      }}
+                      aria-label={`Delete ${item.title}`}
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
                 )}
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      <Modal
+        open={Boolean(playing && playUrl)}
+        title={playing?.title ?? "Offline playback"}
+        onClose={closePlayer}
+        footer={
+          <button type="button" className="btn btn-secondary" onClick={closePlayer}>
+            Close
+          </button>
+        }
+      >
+        {playUrl && (
+          <video className="download-video" src={playUrl} controls autoPlay playsInline>
+            Your browser cannot play this offline file.
+          </video>
+        )}
+      </Modal>
     </div>
   );
 }

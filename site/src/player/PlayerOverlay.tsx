@@ -15,6 +15,7 @@ import { usePlayer, type PlayTarget } from "../app/PlayerProvider";
 import { useSettings } from "../app/SettingsProvider";
 import { useToast } from "../app/ToastProvider";
 import { directStreamFor } from "../config/sources";
+import { resolveVideoFit } from "../lib/device";
 import { truncate } from "../lib/format";
 import { fetchDetails, fetchSeason, imageUrl } from "../services/tmdb";
 import type { Episode, TitleDetail } from "../services/types";
@@ -158,7 +159,7 @@ function PlayerSession({ target, close }: { target: PlayTarget; close: () => voi
     return () => window.clearTimeout(timer);
   }, [playerState, reloadToken, serverId]);
 
-  const directUrl = directStreamFor(target.type, target.id);
+  const directUrl = directStreamFor(target.type, target.id, season, episode);
   const servers = useMemo(
     () => availableServers({ hasTrailer: Boolean(details?.trailerKey), directUrl }),
     [details?.trailerKey, directUrl],
@@ -230,12 +231,7 @@ function PlayerSession({ target, close }: { target: PlayTarget; close: () => voi
     push("Marked as watched. It is now in Watch Again.", "success");
   };
 
-  const fit =
-    settings.videoFit === "auto"
-      ? settings.deviceKind === "phone"
-        ? "cover"
-        : "contain"
-      : settings.videoFit;
+  const fit = resolveVideoFit(settings.videoFit, settings.deviceKind);
 
   const subtitle =
     target.type === "tv" && season !== undefined
@@ -306,7 +302,16 @@ function PlayerSession({ target, close }: { target: PlayTarget; close: () => voi
               }}
               onEnded={() => {
                 library.setProgress(target.type, target.id, 1);
-                if (target.type === "tv" && settings.autoplayNext) nextEpisode();
+                if (target.type === "tv") {
+                  const hasNext = currentIndex >= 0 && currentIndex < episodes.length - 1;
+                  if (settings.autoplayNext && hasNext) {
+                    nextEpisode();
+                  } else {
+                    push("Episode finished.", "success");
+                  }
+                  return;
+                }
+                markWatched();
               }}
             />
           )}
@@ -318,14 +323,14 @@ function PlayerSession({ target, close }: { target: PlayTarget; close: () => voi
             </div>
           )}
 
-          {!loadingDetails && playerState === "loading" && (
+          {!loadingDetails && !detailsError && servers.length > 0 && playerState === "loading" && (
             <div className="player-loading">
               <Spinner label="Loading stream" />
               <span>Loading stream…</span>
             </div>
           )}
 
-          {!loadingDetails && playerState === "error" && (
+          {!loadingDetails && !detailsError && servers.length > 0 && playerState === "error" && (
             <div className="player-error">
               <h3>The stream did not load</h3>
               <p>
@@ -335,6 +340,16 @@ function PlayerSession({ target, close }: { target: PlayTarget; close: () => voi
               <button type="button" className="btn btn-primary" onClick={retry}>
                 <RotateCcw size={15} /> Retry
               </button>
+              {activeServer?.kind === "trailer" && details?.trailerKey && (
+                <a
+                  className="btn btn-secondary"
+                  href={`https://www.youtube.com/watch?v=${details.trailerKey}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open on YouTube
+                </a>
+              )}
             </div>
           )}
 

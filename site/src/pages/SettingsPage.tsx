@@ -10,7 +10,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLibrary } from "../app/LibraryProvider";
 import { useProfiles } from "../app/ProfileProvider";
@@ -19,13 +19,14 @@ import { useToast } from "../app/ToastProvider";
 import { Modal } from "../components/Modal";
 import { PinPad } from "../components/PinPad";
 import { ProfileAvatar } from "../components/ProfileAvatar";
+import { detectDeviceKind } from "../lib/device";
 import {
-  detectDevice,
-  getIntegrationStatus,
-  guessDeviceKind,
-  type IntegrationStatus,
-} from "../lib/integrations";
-import { createPinRecord, isValidPin, verifyPin } from "../storage/pin";
+  clearSessionUnlock,
+  createPinRecord,
+  isValidPin,
+  markUnlockedInSession,
+  verifyPin,
+} from "../storage/pin";
 
 function Toggle({
   checked,
@@ -86,16 +87,6 @@ export function SettingsPage() {
   const [firstPin, setFirstPin] = useState("");
   const [pinError, setPinError] = useState(false);
 
-  const [consentOpen, setConsentOpen] = useState(false);
-  const [detecting, setDetecting] = useState(false);
-  const [integrations, setIntegrations] = useState<IntegrationStatus | null>(null);
-
-  useEffect(() => {
-    getIntegrationStatus()
-      .then(setIntegrations)
-      .catch(() => setIntegrations({ tinyfn: false, mux: false }));
-  }, []);
-
   const openPin = (mode: Exclude<PinMode, null>) => {
     setPinMode(mode);
     setPinStage(mode === "set" ? "new" : "current");
@@ -119,6 +110,7 @@ export function SettingsPage() {
         }
         if (pinMode === "remove") {
           update({ pin: null, lockOnLoad: false });
+          clearSessionUnlock();
           push("App lock removed.");
           setPinMode(null);
           return;
@@ -149,35 +141,22 @@ export function SettingsPage() {
       }
 
       const record = await createPinRecord(next);
+      markUnlockedInSession();
       update({ pin: record, lockOnLoad: true });
       push("App lock is on.", "success");
       setPinMode(null);
     })();
   };
 
-  const runDeviceDetection = async () => {
-    setDetecting(true);
-    try {
-      const result = await detectDevice(true);
-      if (!result.configured) {
-        push("Device detection is not configured on this deployment.", "error");
-        setConsentOpen(false);
-        return;
-      }
-      const kind = guessDeviceKind(result.device);
-      update({ deviceDetectionConsent: true, deviceKind: kind });
-      push(
-        kind === "unknown"
-          ? "Device detected. Video fit will adapt."
-          : `Detected a ${kind}. Video fit is tuned for it.`,
-        "success",
-      );
-      setConsentOpen(false);
-    } catch (error) {
-      push(error instanceof Error ? error.message : "Device detection failed.", "error");
-    } finally {
-      setDetecting(false);
-    }
+  const runDeviceDetection = () => {
+    const kind = detectDeviceKind();
+    update({ deviceKind: kind });
+    push(
+      kind === "unknown"
+        ? "Could not identify the device. Video fit stays on Auto."
+        : `Detected a ${kind}. Video fit is tuned for it.`,
+      "success",
+    );
   };
 
   const clearCache = async () => {
@@ -348,27 +327,24 @@ export function SettingsPage() {
           <SettingRow
             title="Device detection"
             description={
-              settings.deviceDetectionConsent && settings.deviceKind
-                ? `Allowed · detected ${settings.deviceKind}.`
-                : "Optional. Sends your browser's user agent to TinyFn once, with your permission, to tune video fit."
+              settings.deviceKind
+                ? `Detected ${settings.deviceKind}. Runs locally; nothing is sent anywhere.`
+                : "Runs on this device only. MaceFlix reads the browser's screen size and user agent locally to tune video fit."
             }
           >
-            {settings.deviceDetectionConsent ? (
+            {settings.deviceKind ? (
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
-                onClick={() => update({ deviceDetectionConsent: false, deviceKind: null })}
+                onClick={() => update({ deviceKind: null })}
               >
                 Forget device
               </button>
             ) : (
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setConsentOpen(true)}>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={runDeviceDetection}>
                 <Smartphone size={15} /> Detect my device
               </button>
             )}
-          </SettingRow>
-          <SettingRow title="TinyFn" description={integrations?.tinyfn ? "Configured on this deployment." : "Not configured on this deployment."}>
-            <span className={`status-dot${integrations?.tinyfn ? " on" : ""}`} aria-hidden="true" />
           </SettingRow>
         </div>
       </section>
@@ -469,27 +445,6 @@ export function SettingsPage() {
         {pinError && <p className="form-error">That did not match. Try again.</p>}
       </Modal>
 
-      <Modal
-        open={consentOpen}
-        title="Detect your device?"
-        onClose={() => setConsentOpen(false)}
-        footer={
-          <>
-            <button type="button" className="btn btn-secondary" onClick={() => setConsentOpen(false)}>
-              Not now
-            </button>
-            <button type="button" className="btn btn-primary" onClick={() => void runDeviceDetection()} disabled={detecting}>
-              {detecting ? "Checking…" : "Allow & detect"}
-            </button>
-          </>
-        }
-      >
-        <p>
-          This sends your browser's user agent (a short device description) to TinyFn so MaceFlix can pick
-          the best video fit: fill on phones, letterbox on tablets and TV.
-        </p>
-        <p className="muted small">Nothing else is sent, it happens only this once, and you can forget it later.</p>
-      </Modal>
     </div>
   );
 }

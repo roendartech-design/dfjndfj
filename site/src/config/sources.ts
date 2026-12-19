@@ -9,10 +9,17 @@
  *
  * To add a licensed direct stream, map a catalogue key to an HTTPS video URL:
  *   AUTHORIZED_DIRECT_STREAMS["movie:550"] = "https://cdn.example.com/fight-club.mp4";
+ * TV can be episode-specific, season-wide or series-wide (first match wins):
+ *   AUTHORIZED_DIRECT_STREAMS["tv:1399:s1:e1"] = "https://cdn.example.com/got-s1e1.mp4";
+ *   AUTHORIZED_DIRECT_STREAMS["tv:1399:s1"] = "https://cdn.example.com/got-s1.mp4";
+ *   AUTHORIZED_DIRECT_STREAMS["tv:1399"] = "https://cdn.example.com/got.mp4";
  *
  * To enable offline downloads, add the host that serves your authorized
  * files. Downloads are refused for every other host.
  *   AUTHORIZED_DOWNLOAD_HOSTS.push("cdn.example.com");
+ *
+ * Also add that host to connect-src (and media-src for playback) in
+ * netlify.toml, otherwise the production Content-Security-Policy blocks it.
  */
 
 export const AUTHORIZED_DIRECT_STREAMS: Record<string, string> = {
@@ -41,6 +48,19 @@ export const AUTHORIZED_DOWNLOADS: AuthorizedDownload[] = [
   // },
 ];
 
-export function directStreamFor(type: string, id: number): string | null {
-  return AUTHORIZED_DIRECT_STREAMS[`${type}:${id}`] ?? null;
+export function directStreamFor(
+  type: string,
+  id: number,
+  season?: number,
+  episode?: number,
+): string | null {
+  const keys: string[] = [];
+  if (season !== undefined && episode !== undefined) keys.push(`${type}:${id}:s${season}:e${episode}`);
+  if (season !== undefined) keys.push(`${type}:${id}:s${season}`);
+  keys.push(`${type}:${id}`);
+  for (const key of keys) {
+    const url = AUTHORIZED_DIRECT_STREAMS[key];
+    if (url) return url;
+  }
+  return null;
 }

@@ -20,7 +20,7 @@ export function useAsync<T>(task: () => Promise<T>, deps: unknown[]): AsyncState
 
   useEffect(() => {
     let active = true;
-    setState((previous) => ({ ...previous, loading: true, error: null }));
+    setState({ data: null, loading: true, error: null });
     taskRef
       .current()
       .then((data) => {

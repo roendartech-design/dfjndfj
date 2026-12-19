@@ -8,7 +8,6 @@ export const DEFAULT_SETTINGS: Settings = {
   pin: null,
   lockOnLoad: false,
   devtoolsDeterrents: true,
-  deviceDetectionConsent: false,
   deviceKind: null,
   lastServer: "trailer",
   autoplayNext: true,
