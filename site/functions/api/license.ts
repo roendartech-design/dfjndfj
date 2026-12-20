@@ -454,23 +454,80 @@ export const onRequest = async (context: { request: Request; env: Env }): Promis
       if (action === "admin_email") {
         const to = String(body.to ?? "").trim();
         const key = normalizeKey(body.key);
-        const build = String(body.build || "site");
-        const license = data.licenses.find((item: any) => item.key === key);
+        const lookupUser = normalizeUsername(body.username);
+        const requestedBuild = String(body.build || "site").toLowerCase();
+        const build = ["site", "android", "android-tv", "iphone"].includes(requestedBuild)
+          ? requestedBuild
+          : "site";
+        const license = data.licenses.find(
+          (item: any) =>
+            (key && item.key === key) ||
+            (lookupUser && item.username && normalizeUsername(item.username) === lookupUser),
+        );
         if (!to || !license) return json(400, { error: "Email and license are required" });
-        const links: Record<string, string | undefined> = {
-          site: env.BUILD_SITE_URL,
-          android: env.BUILD_ANDROID_URL,
-          "android-tv": env.BUILD_ANDROID_TV_URL,
-        };
+
+        const username = license.username || String(body.username ?? "").trim();
+        const password = String(body.password ?? "");
+        const siteUrl = env.BUILD_SITE_URL || "https://maceflix.pages.dev";
+        const androidUrl = env.BUILD_ANDROID_URL || "";
+        const tvUrl = env.BUILD_ANDROID_TV_URL || androidUrl;
+        const expiry = license.expiry ? new Date(license.expiry * 1000).toUTCString() : "Lifetime";
+        const platformName =
+          build === "android"
+            ? "Android"
+            : build === "android-tv"
+              ? "Android TV"
+              : build === "iphone"
+                ? "iPhone / iPad"
+                : "MaceFlix site";
+
+        const loginLines = username
+          ? `Login username: ${username}\n` +
+            `Login password: ${password || "(use the password you were given)"}\n`
+          : "";
+        const install =
+          build === "android"
+            ? `Install on Android:\n` +
+              `1. Open this link on your phone: ${androidUrl || siteUrl}\n` +
+              `2. Allow "Install unknown apps" for your browser or file manager.\n` +
+              `3. Open the downloaded MaceFlix APK and install it.\n` +
+              `4. Open MaceFlix and sign in with the login above (or your license key).\n`
+            : build === "android-tv"
+              ? `Install on Android TV:\n` +
+                `1. Download the APK on a phone or computer: ${tvUrl || androidUrl || siteUrl}\n` +
+                `2. Use "Send files to TV" or a USB drive to move it to the TV.\n` +
+                `3. Install a file manager on the TV if needed, open the APK and allow unknown sources.\n` +
+                `4. Open MaceFlix and sign in with the login above (or your license key).\n`
+              : build === "iphone"
+                ? `Install on iPhone / iPad (PWA):\n` +
+                  `1. Open ${siteUrl} in Safari (not Chrome).\n` +
+                  `2. Sign in with the login above.\n` +
+                  `3. Tap Share, then "Add to Home Screen".\n` +
+                  `4. Open MaceFlix from the new home-screen icon.\n`
+                : `Open the site:\n` +
+                  `1. Go to ${siteUrl}\n` +
+                  `2. Sign in with the login above (or your license key).\n` +
+                  `3. Use the same login on the Android app: it is the same account.\n`;
+
         const text =
           `Your MaceFlix account\n\n` +
+          loginLines +
           `License key: ${license.key}\n` +
-          `Plan: ${license.plan}\n` +
-          `Expiry: ${license.expiry ? new Date(license.expiry * 1000).toUTCString() : "Lifetime"}\n` +
-          `Download (${build}): ${links[build] || "ask the seller"}\n\n` +
-          `Keep this key private. It locks to the first device that uses it.`;
-        await sendMail(env, to, "Your MaceFlix account", text);
-        return json(200, { sent: true });
+          `Plan: ${license.plan || "standard"}\n` +
+          `Expiry: ${expiry}\n` +
+          `Platform: ${platformName}\n\n` +
+          install +
+          `\nWhat you get:\n` +
+          `- Movies, series and anime\n` +
+          `- Live TV\n` +
+          `- 5 local profiles with My List, history and Continue Watching\n` +
+          `- Downloads for offline viewing\n` +
+          `- Black and crimson MaceFlix interface\n\n` +
+          `Your login works on the site, the Android app and the account tool.\n` +
+          `Keep this email private. Support: @HisenOG on Telegram.\n`;
+
+        await sendMail(env, to, `Your MaceFlix ${platformName} login`, text);
+        return json(200, { sent: true, build, username: username || null });
       }
 
       return json(400, { error: "Unknown admin action" });

@@ -6,6 +6,7 @@ interface AdminLicense {
   expiry?: number;
   hwid?: string;
   username?: string;
+  email?: string;
   status?: string;
   state?: string;
   lastIp?: string;
@@ -40,7 +41,7 @@ export function AdminPage() {
   const [accountKey, setAccountKey] = useState("");
   const [emailTo, setEmailTo] = useState("");
   const [emailKey, setEmailKey] = useState("");
-  const [emailBuild, setEmailBuild] = useState("site");
+  const [platform, setPlatform] = useState("site");
 
   const load = useCallback(async (authToken: string) => {
     if (!authToken) return;
@@ -72,6 +73,52 @@ export function AdminPage() {
       await load(token);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const makeLogin = async (sendEmail: boolean) => {
+    if (!token || !username.trim() || password.length < 6) return;
+    if (sendEmail && !emailTo.trim()) {
+      setError("Enter the email address first.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const account = await callLicense(
+        {
+          action: "admin_create_account",
+          username: username.trim(),
+          password,
+          key: accountKey || undefined,
+          durationDays: days,
+          plan,
+          email: emailTo.trim() || undefined,
+        },
+        token,
+      );
+      if (sendEmail) {
+        await callLicense(
+          {
+            action: "admin_email",
+            to: emailTo.trim(),
+            key: account.key,
+            username: username.trim(),
+            password,
+            build: platform,
+          },
+          token,
+        );
+        setMessage(`Login created and sent to ${emailTo.trim()} (${platform}).`);
+      } else {
+        setMessage(`Login created: ${username} / ${password}`);
+      }
+      await load(token);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create the login.");
     } finally {
       setBusy(false);
     }
@@ -173,8 +220,12 @@ export function AdminPage() {
         </div>
       </div>
 
-      <div className="card" style={{ marginBottom: 18 }}>
-        <h2>Create account</h2>
+      <div className="card" id="login-maker" style={{ marginBottom: 18 }}>
+        <h2>Make login</h2>
+        <p className="muted" style={{ margin: "4px 0 10px", fontSize: 12 }}>
+          Creates a username/password for a license. The same login works on the site and the
+          Android app.
+        </p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end" }}>
           <label className="field" style={{ width: 160 }}>
             <span>Username</span>
@@ -184,22 +235,42 @@ export function AdminPage() {
             <span>Password</span>
             <input value={password} onChange={(event) => setPassword(event.target.value)} />
           </label>
-          <label className="field" style={{ width: 240 }}>
+          <label className="field" style={{ width: 230 }}>
             <span>License key (optional)</span>
             <input value={accountKey} onChange={(event) => setAccountKey(event.target.value)} />
           </label>
+          <label className="field" style={{ width: 220 }}>
+            <span>Email to</span>
+            <input value={emailTo} onChange={(event) => setEmailTo(event.target.value)} />
+          </label>
+          <label className="field" style={{ width: 150 }}>
+            <span>Send for</span>
+            <select value={platform} onChange={(event) => setPlatform(event.target.value)}>
+              <option value="site">Site</option>
+              <option value="android">Android</option>
+              <option value="android-tv">Android TV</option>
+              <option value="iphone">iPhone / iPad</option>
+            </select>
+          </label>
+          <label className="field" style={{ width: 110 }}>
+            <span>Days</span>
+            <input value={days} onChange={(event) => setDays(event.target.value)} />
+          </label>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={!token || busy || !username || password.length < 6}
+            onClick={() => void makeLogin(false)}
+          >
+            Create login
+          </button>
           <button
             type="button"
             className="btn btn-primary"
-            disabled={!token || busy || !username || password.length < 6}
-            onClick={() =>
-              void run(
-                { action: "admin_create_account", username, password, key: accountKey || undefined },
-                "Account created."
-              )
-            }
+            disabled={!token || busy || !username || password.length < 6 || !emailTo}
+            onClick={() => void makeLogin(true)}
           >
-            Create account
+            Create login + email
           </button>
         </div>
       </div>
@@ -211,16 +282,17 @@ export function AdminPage() {
             <span>To (email)</span>
             <input value={emailTo} onChange={(event) => setEmailTo(event.target.value)} />
           </label>
-          <label className="field" style={{ width: 240 }}>
-            <span>License key</span>
+          <label className="field" style={{ width: 230 }}>
+            <span>License key or username</span>
             <input value={emailKey} onChange={(event) => setEmailKey(event.target.value)} />
           </label>
-          <label className="field" style={{ width: 140 }}>
-            <span>Build</span>
-            <select value={emailBuild} onChange={(event) => setEmailBuild(event.target.value)}>
+          <label className="field" style={{ width: 150 }}>
+            <span>Send for</span>
+            <select value={platform} onChange={(event) => setPlatform(event.target.value)}>
               <option value="site">Site</option>
               <option value="android">Android</option>
               <option value="android-tv">Android TV</option>
+              <option value="iphone">iPhone / iPad</option>
             </select>
           </label>
           <button
@@ -228,10 +300,20 @@ export function AdminPage() {
             className="btn btn-primary"
             disabled={!token || busy || !emailTo || !emailKey}
             onClick={() =>
-              void run({ action: "admin_email", to: emailTo, key: emailKey, build: emailBuild }, "Email sent.")
+              void run(
+                {
+                  action: "admin_email",
+                  to: emailTo,
+                  key: emailKey,
+                  username: emailKey,
+                  password,
+                  build: platform,
+                },
+                "Email sent.",
+              )
             }
           >
-            Send
+            Send email
           </button>
         </div>
       </div>
@@ -267,6 +349,20 @@ export function AdminPage() {
                 <span style={{ fontSize: 12, alignSelf: "center" }}>{license.state || license.status || ""}</span>
               </div>
               <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={busy}
+                  onClick={() => {
+                    setAccountKey(license.key);
+                    setEmailKey(license.key);
+                    setUsername(license.username ?? "");
+                    if (license.email) setEmailTo(license.email);
+                    document.getElementById("login-maker")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  Make login
+                </button>
                 <button
                   type="button"
                   className="btn btn-secondary"
