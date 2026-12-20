@@ -1,1 +1,1 @@
-{"versionCode":68,"versionName":"10.11","url":"https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.11.apk","changelog":"Moviebox API added as server 4 in the player, license API moved to Cloudflare Pages.","force":false}
+{"versionCode":69,"versionName":"10.12","url":"https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.12.apk","changelog":"Server order unified: 1 CineSrc, 2 Moviebox, 3 BingeAPI, 4 EmbedMaster. License API on Cloudflare Pages.","force":false}

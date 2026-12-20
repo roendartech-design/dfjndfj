@@ -4,7 +4,7 @@ MaceFlix web app, license API and signed Android release.
 
 - Live site: https://maceflix.pages.dev
 - Web app + Cloudflare Pages Functions: `site/`
-- Signed APK: `MaceFlix-10.11.apk`
+- Signed APK: `MaceFlix-10.12.apk`
 - Update manifest: `version.json`
 
 The site is built with Vite + React and deployed to Cloudflare Pages. Licenses live in

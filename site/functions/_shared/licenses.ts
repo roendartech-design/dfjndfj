@@ -9,7 +9,8 @@
 import type { Env } from "./util.ts";
 
 const DATA_KEY = "licenses";
-const PBKDF2_ITERATIONS = 120_000;
+// Cloudflare Workers Web Crypto rejects PBKDF2 iteration counts above 100,000.
+const PBKDF2_ITERATIONS = 100_000;
 const encoder = new TextEncoder();
 
 let memoryData: unknown = null;
