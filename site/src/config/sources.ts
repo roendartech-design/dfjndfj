@@ -31,23 +31,14 @@ export const EMBED_SERVERS: EmbedServer[] = [
       `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}&autoplay=true&color=%23e50914`,
   },
   {
-    // Self-hosted Moviebox-API, bridged through the Pages Function so the
-    // API host stays server-side and the MP4 is proxied same-origin.
-    id: "moviebox",
-    label: "2",
-    buildMovie: (id) => `/api/moviebox/player?tmdb=${encodeURIComponent(String(id))}&type=movie`,
-    buildTv: (id, s, e) =>
-      `/api/moviebox/player?tmdb=${encodeURIComponent(String(id))}&type=tv&season=${s}&episode=${e}`,
-  },
-  {
     id: "bingeapi",
-    label: "3",
+    label: "2",
     buildMovie: (id) => `https://bingeapi.st/embed/movie/${id}?color=e50914&autoplay=1`,
     buildTv: (id, s, e) => `https://bingeapi.st/embed/tv/${id}/${s}/${e}?color=e50914&autoplay=1`,
   },
   {
     id: "embedmaster",
-    label: "4",
+    label: "3",
     buildMovie: (id) => `https://embedmaster.link/v2gxuj59nl18guyfoo/movie/${id}?autoplay=on`,
     buildTv: (id, s, e) => `https://embedmaster.link/v2gxuj59nl18guyfoo/tv/${id}/${s}/${e}?autoplay=on`,
   },
