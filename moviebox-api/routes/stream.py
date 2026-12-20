@@ -1,4 +1,5 @@
 import httpx
+from urllib.parse import urlparse
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse, Response
 import state
@@ -77,6 +78,12 @@ async def proxy_stream(
         raise HTTPException(502, detail="Selected source has no URL")
 
     req_headers = {**PLAYER_HEADERS, "Referer": stream["referer"]}
+    # The hakunaymatata CDN rejects the Moviebox player referer. The Android
+    # client uses this Zoko pair for the same host, so mirror it here.
+    if "hakunaymatata" in (urlparse(stream_url).hostname or ""):
+        req_headers["User-Agent"] = "MovieBoxPro/16.2.1 (Android 14; com.community.mbox.in)"
+        req_headers["Referer"] = "https://zokoanime.video/"
+        req_headers["Origin"] = "https://zokoanime.video"
     if (range_header := request.headers.get("range")):
         req_headers["Range"] = range_header
 
