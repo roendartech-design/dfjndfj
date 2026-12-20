@@ -18,8 +18,11 @@ import { json, type Env } from "../../_shared/util.ts";
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const DEFAULT_TIMEOUT_MS = 25_000;
 
-function baseUrl(env: Env): string {
-  const raw = String(env.MOVIEBOX_API_URL ?? "").trim().replace(/\/+$/, "");
+async function baseUrl(env: Env): Promise<string> {
+  let raw = String(env.MOVIEBOX_API_URL ?? "").trim();
+  // A rotating tunnel URL can be published in KV without a redeploy.
+  if (!raw && env.LICENSES) raw = String((await env.LICENSES.get("moviebox_url")) ?? "").trim();
+  raw = raw.replace(/\/+$/, "");
   if (!raw) throw new Error("Moviebox API is not configured on this deployment.");
   const parsed = new URL(raw);
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
@@ -34,7 +37,8 @@ async function upstreamFetch(env: Env, path: string, init: RequestInit = {}): Pr
   try {
     const headers = new Headers(init.headers);
     if (env.MOVIEBOX_API_TOKEN) headers.set("authorization", `Bearer ${env.MOVIEBOX_API_TOKEN}`);
-    return await fetch(`${baseUrl(env)}${path}`, { ...init, headers, signal: controller.signal });
+    const base = await baseUrl(env);
+    return await fetch(`${base}${path}`, { ...init, headers, signal: controller.signal });
   } finally {
     clearTimeout(timer);
   }
@@ -331,14 +335,15 @@ export const onRequest = async (context: {
   const action = url.pathname.replace(/^\/api\/moviebox\/?/, "").replace(/\/+$/, "") || "status";
 
   if (action === "status") {
-    const configured = Boolean(env.MOVIEBOX_API_URL);
+    let raw = String(env.MOVIEBOX_API_URL ?? "").trim();
+    if (!raw && env.LICENSES) raw = String((await env.LICENSES.get("moviebox_url")) ?? "").trim();
     let host: string | null = null;
     try {
-      host = configured ? new URL(String(env.MOVIEBOX_API_URL)).host : null;
+      host = raw ? new URL(raw).host : null;
     } catch {
       host = null;
     }
-    return json(200, { configured, host });
+    return json(200, { configured: Boolean(raw), host });
   }
 
   if (gateEnabled(env) && !(await verifyGateCookie(env, request.headers.get("cookie")))) {
