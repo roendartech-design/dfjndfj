@@ -39,6 +39,18 @@ export const EMBED_SERVERS: EmbedServer[] = [
     buildTv: (id, s, e) =>
       `/api/moviebox/player?tmdb=${encodeURIComponent(String(id))}&type=tv&season=${s}&episode=${e}`,
   },
+  {
+    id: "bingeapi",
+    label: "3",
+    buildMovie: (id) => `https://bingeapi.st/embed/movie/${id}?color=e50914&autoplay=1`,
+    buildTv: (id, s, e) => `https://bingeapi.st/embed/tv/${id}/${s}/${e}?color=e50914&autoplay=1`,
+  },
+  {
+    id: "embedmaster",
+    label: "4",
+    buildMovie: (id) => `https://embedmaster.link/v2gxuj59nl18guyfoo/movie/${id}?autoplay=on`,
+    buildTv: (id, s, e) => `https://embedmaster.link/v2gxuj59nl18guyfoo/tv/${id}/${s}/${e}?autoplay=on`,
+  },
 ];
 
 const LAST_SERVER_KEY = "maceflix:last-server";
