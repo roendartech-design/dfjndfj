@@ -30,18 +30,6 @@ export const EMBED_SERVERS: EmbedServer[] = [
     buildTv: (id, s, e) =>
       `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}&autoplay=true&color=%23e50914`,
   },
-  {
-    id: "bingeapi",
-    label: "2",
-    buildMovie: (id) => `https://bingeapi.st/embed/movie/${id}?color=e50914&autoplay=1`,
-    buildTv: (id, s, e) => `https://bingeapi.st/embed/tv/${id}/${s}/${e}?color=e50914&autoplay=1`,
-  },
-  {
-    id: "embedmaster",
-    label: "3",
-    buildMovie: (id) => `https://embedmaster.link/v2gxuj59nl18guyfoo/movie/${id}?autoplay=on`,
-    buildTv: (id, s, e) => `https://embedmaster.link/v2gxuj59nl18guyfoo/tv/${id}/${s}/${e}?autoplay=on`,
-  },
 ];
 
 const LAST_SERVER_KEY = "maceflix:last-server";
