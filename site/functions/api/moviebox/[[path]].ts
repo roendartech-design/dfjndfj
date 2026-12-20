@@ -411,8 +411,10 @@ export const onRequest = async (context: {
     const message = String((error as Error)?.message ?? error);
     const missing = /not configured/i.test(message);
     if (action === "player") {
+      // The iframe renders this page, so return 200 with the explanation
+      // instead of a 5xx that only shows up as a failed resource in devtools.
       return new Response(playerErrorHtml(message), {
-        status: missing ? 503 : 502,
+        status: 200,
         headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
       });
     }
