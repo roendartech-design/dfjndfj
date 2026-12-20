@@ -466,7 +466,8 @@ export const onRequest = async (context: { request: Request; env: Env }): Promis
         );
         if (!to || !license) return json(400, { error: "Email and license are required" });
 
-        const username = license.username || String(body.username ?? "").trim();
+        const rawUser = String(body.username ?? "").trim();
+        const username = license.username || (/^MFX-/i.test(rawUser) ? "" : rawUser);
         const password = String(body.password ?? "");
         const siteUrl = env.BUILD_SITE_URL || "https://maceflix.pages.dev";
         const androidUrl = env.BUILD_ANDROID_URL || "";
