@@ -40,7 +40,6 @@ export function AdminPage() {
   const [password, setPassword] = useState("");
   const [accountKey, setAccountKey] = useState("");
   const [emailTo, setEmailTo] = useState("");
-  const [emailKey, setEmailKey] = useState("");
   const [platform, setPlatform] = useState("site");
 
   const load = useCallback(async (authToken: string) => {
@@ -275,49 +274,6 @@ export function AdminPage() {
         </div>
       </div>
 
-      <div className="card" style={{ marginBottom: 18 }}>
-        <h2>Email a build</h2>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end" }}>
-          <label className="field" style={{ width: 220 }}>
-            <span>To (email)</span>
-            <input value={emailTo} onChange={(event) => setEmailTo(event.target.value)} />
-          </label>
-          <label className="field" style={{ width: 230 }}>
-            <span>License key or username</span>
-            <input value={emailKey} onChange={(event) => setEmailKey(event.target.value)} />
-          </label>
-          <label className="field" style={{ width: 150 }}>
-            <span>Send for</span>
-            <select value={platform} onChange={(event) => setPlatform(event.target.value)}>
-              <option value="site">Site</option>
-              <option value="android">Android</option>
-              <option value="android-tv">Android TV</option>
-              <option value="iphone">iPhone / iPad</option>
-            </select>
-          </label>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={!token || busy || !emailTo || !emailKey}
-            onClick={() =>
-              void run(
-                {
-                  action: "admin_email",
-                  to: emailTo,
-                  key: emailKey,
-                  username: emailKey,
-                  password,
-                  build: platform,
-                },
-                "Email sent.",
-              )
-            }
-          >
-            Send email
-          </button>
-        </div>
-      </div>
-
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <h2 style={{ margin: 0 }}>Licenses ({licenses.length})</h2>
         <button
@@ -355,7 +311,6 @@ export function AdminPage() {
                   disabled={busy}
                   onClick={() => {
                     setAccountKey(license.key);
-                    setEmailKey(license.key);
                     setUsername(license.username ?? "");
                     if (license.email) setEmailTo(license.email);
                     document.getElementById("login-maker")?.scrollIntoView({ behavior: "smooth", block: "start" });

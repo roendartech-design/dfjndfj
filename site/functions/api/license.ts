@@ -29,7 +29,13 @@ import nodemailer from "nodemailer";
  *   admin_list, admin_email
  */
 
-async function sendMail(env: Env, to: string, subject: string, text: string): Promise<void> {
+async function sendMail(
+  env: Env,
+  to: string,
+  subject: string,
+  text: string,
+  attachments: any[] = [],
+): Promise<void> {
   const host = env.SMTP_HOST || "smtp.gmail.com";
   const port = Number(env.SMTP_PORT) || 587;
   const user = env.SMTP_USERNAME || env.SMTP_USER;
@@ -44,7 +50,7 @@ async function sendMail(env: Env, to: string, subject: string, text: string): Pr
     requireTLS: tls && port !== 465,
     auth: { user, pass },
   });
-  await transporter.sendMail({ from, to, subject, text });
+  await transporter.sendMail({ from, to, subject, text, attachments });
 }
 
 /** Sets the signed gate cookie when the gate is configured, bounded by expiry. */
@@ -489,14 +495,13 @@ export const onRequest = async (context: { request: Request; env: Env }): Promis
         const install =
           build === "android"
             ? `Install on Android:\n` +
-              `1. Open this link on your phone: ${androidUrl || siteUrl}\n` +
-              `2. Allow "Install unknown apps" for your browser or file manager.\n` +
-              `3. Open the downloaded MaceFlix APK and install it.\n` +
-              `4. Open MaceFlix and sign in with the login above (or your license key).\n`
+              `1. Download the APK: ${androidUrl}\n` +
+              `2. Allow "Install unknown apps" if Android asks.\n` +
+              `3. Install it, open MaceFlix and sign in with the login above (or your license key).\n`
             : build === "android-tv"
               ? `Install on Android TV:\n` +
-                `1. Download the APK on a phone or computer: ${tvUrl || androidUrl || siteUrl}\n` +
-                `2. Use "Send files to TV" or a USB drive to move it to the TV.\n` +
+                `1. Download the APK: ${tvUrl || androidUrl}\n` +
+                `2. Move it to the TV with "Send files to TV" or a USB drive.\n` +
                 `3. Install a file manager on the TV if needed, open the APK and allow unknown sources.\n` +
                 `4. Open MaceFlix and sign in with the login above (or your license key).\n`
               : build === "iphone"

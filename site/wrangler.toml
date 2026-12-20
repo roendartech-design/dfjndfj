@@ -13,8 +13,8 @@ SMTP_HOST = "smtp.gmail.com"
 SMTP_PORT = "587"
 SMTP_TLS = "true"
 BUILD_SITE_URL = "https://maceflix.pages.dev"
-BUILD_ANDROID_URL = "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.13.apk"
-BUILD_ANDROID_TV_URL = "https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.13.apk"
+BUILD_ANDROID_URL = "https://maceflix.pages.dev/MaceFlix.apk"
+BUILD_ANDROID_TV_URL = "https://maceflix.pages.dev/MaceFlix.apk"
 MOVIEBOX_API_URL = "https://maceflix-moviebox.onrender.com"
 
 # Secrets are never committed. Set them with `wrangler pages secret put`:
