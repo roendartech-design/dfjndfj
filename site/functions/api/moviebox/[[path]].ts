@@ -226,6 +226,23 @@ function escapeHtml(value: unknown): string {
     .replace(/'/g, "&#39;");
 }
 
+function playerErrorHtml(message: string): string {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MaceFlix - Moviebox</title>
+<style>
+  :root { color-scheme: dark; }
+  html,body { height:100%; margin:0; background:#050507; color:#f7f7f8; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+  body { display:flex; align-items:center; justify-content:center; padding:24px; }
+  .card { max-width:520px; padding:26px; text-align:center; background:#111114; border:1px solid #2a2a31; border-radius:16px; }
+  .brand { font-weight:900; letter-spacing:.04em; margin-bottom:12px; }
+  .brand span { color:#e50914; }
+  h1 { margin:0 0 8px; font-size:18px; }
+  p { margin:0; color:#a4a4ad; font-size:13px; line-height:1.6; }
+</style></head>
+<body><div class="card"><div class="brand">MACE<span>FLIX</span></div><h1>Moviebox is unavailable</h1><p>${escapeHtml(message)}</p></div></body></html>`;
+}
+
 function playerHtml(resolved: Resolved): string {
   const hasSource = Array.isArray(resolved.stream?.sources) && resolved.stream.sources.length > 0;
   const proxy = `/api/moviebox/proxy?${proxyQuery(resolved)}`;
@@ -364,6 +381,12 @@ export const onRequest = async (context: {
   } catch (error) {
     const message = String((error as Error)?.message ?? error);
     const missing = /not configured/i.test(message);
+    if (action === "player") {
+      return new Response(playerErrorHtml(message), {
+        status: missing ? 503 : 502,
+        headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+      });
+    }
     return json(missing ? 503 : 502, { error: message });
   }
 };
