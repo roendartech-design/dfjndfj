@@ -1,1 +1,1 @@
-{"versionCode":67,"versionName":"10.10","url":"https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.10.apk","changelog":"License server moved to Cloudflare Pages, shared 3-day trial keys, Moviebox server in the web app, signed 10.10 release.","force":false}
+{"versionCode":68,"versionName":"10.11","url":"https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.11.apk","changelog":"Moviebox API added as server 4 in the player, license API moved to Cloudflare Pages.","force":false}
