@@ -3,8 +3,11 @@ dist
 .env
 .env.local
 .env.*.local
+.dev.vars
+.dev.vars.*
+.wrangler
 .netlify
 coverage
 *.log
 .DS_Store
-netlify/functions/.data
+functions/.data

@@ -6,15 +6,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/spa-fallback.mjs",
     "preview": "vite preview",
+    "dev:pages": "wrangler pages dev dist",
+    "deploy": "wrangler pages deploy dist --project-name maceflix",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
-    "@netlify/blobs": "^11.1.15",
     "lucide-react": "^0.575.0",
     "nodemailer": "^10.6.8",
     "react": "^19.2.0",

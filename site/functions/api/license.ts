@@ -1,4 +1,4 @@
-import { createGateCookie, gateEnabled, safeEqual } from "../shared/gate.mjs";
+import { createGateCookie, gateEnabled } from "../_shared/gate.ts";
 import {
   accountToken,
   cookieTtlMs,
@@ -10,60 +10,32 @@ import {
   normalizeUsername,
   nowSec,
   saveData,
-  sha256,
   verifyPassword,
-} from "../shared/licenses.mjs";
+} from "../_shared/licenses.ts";
+import { clientIp, isAdmin, json, safeEqual, type Env } from "../_shared/util.ts";
 import nodemailer from "nodemailer";
 
 /**
  * MaceFlix license API.
  *
- * Same HTTP contract as the original license.js, so the account tool keeps
- * working:
+ * POST { action: "validate", key, hwid } -> { valid, plan?, expiry?, message }
+ * POST { action: "login", username, password }
+ * POST { action: "session", username, token }
  *
- *   POST { action: "validate", key, hwid }
- *     -> { valid, plan?, expiry?, message }
- *     On success it also sets the signed gate cookie when the site gate is
- *     configured, so the same key unlocks the web app.
- *
- *   Admin actions (header x-admin-token: ADMIN_PASSWORD):
- *     admin_create { amount, plan, durationDays } -> { created }
- *     admin_revoke { key }                        -> { revoked }
- *     admin_reset_hwid { key }                    -> { reset }
- *     admin_list                                  -> { licenses }
- *     admin_email { to, key, build }               -> { sent }
- *
- * Licenses live in Netlify Blobs, or in a gitignored local file during
- * `vite dev`. ADMIN_PASSWORD has no safe default in production.
+ * Admin actions (header x-admin-token: ADMIN_PASSWORD):
+ *   admin_create, admin_upsert_license, admin_create_account, admin_revoke,
+ *   admin_reset_hwid, admin_ban_hwid, admin_reset_password, admin_extend,
+ *   admin_delete_account, admin_delete, admin_ban_ip, admin_unban_ip,
+ *   admin_list, admin_email
  */
 
-function json(status, body, headers = {}) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store",
-      ...headers,
-    },
-  });
-}
-
-function adminPassword() {
-  return process.env.ADMIN_PASSWORD || "MACEONTOP";
-}
-
-function isAdmin(req) {
-  const provided = req.headers.get("x-admin-token") ?? "";
-  return safeEqual(sha256(provided), sha256(adminPassword()));
-}
-
-async function sendMail(to, subject, text) {
-  const host = process.env.SMTP_HOST || "smtp.gmail.com";
-  const port = Number(process.env.SMTP_PORT) || 587;
-  const user = process.env.SMTP_USERNAME || process.env.SMTP_USER;
-  const pass = (process.env.SMTP_PASSWORD || process.env.SMTP_PASS || "").replace(/\s+/g, "");
-  const from = process.env.SMTP_FROM || user;
-  const tls = process.env.SMTP_TLS !== "false";
+async function sendMail(env: Env, to: string, subject: string, text: string): Promise<void> {
+  const host = env.SMTP_HOST || "smtp.gmail.com";
+  const port = Number(env.SMTP_PORT) || 587;
+  const user = env.SMTP_USERNAME || env.SMTP_USER;
+  const pass = (env.SMTP_PASSWORD || env.SMTP_PASS || "").replace(/\s+/g, "");
+  const from = env.SMTP_FROM || user;
+  const tls = env.SMTP_TLS !== "false";
   if (!user || !pass) throw new Error("SMTP is not configured on this deployment.");
   const transporter = nodemailer.createTransport({
     host,
@@ -76,51 +48,49 @@ async function sendMail(to, subject, text) {
 }
 
 /** Sets the signed gate cookie when the gate is configured, bounded by expiry. */
-async function unlockHeaders(license) {
-  if (!gateEnabled() && !process.env.GATE_SECRET) return {};
-  return { "set-cookie": await createGateCookie(cookieTtlMs(license)) };
+async function unlockHeaders(env: Env, request: Request, license: any): Promise<Record<string, string>> {
+  if (!gateEnabled(env) && !env.GATE_SECRET) return {};
+  return { "set-cookie": await createGateCookie(env, request, cookieTtlMs(license)) };
 }
 
-export default async function handler(req) {
-  if (req.method !== "POST" && req.method !== "GET") {
+export const onRequest = async (context: { request: Request; env: Env }): Promise<Response> => {
+  const { request, env } = context;
+  if (request.method !== "POST" && request.method !== "GET") {
     return json(405, { error: "Method not allowed" });
   }
 
-  const url = new URL(req.url);
-  let body = {};
-  if (req.method === "POST") {
+  const url = new URL(request.url);
+  let body: any = {};
+  if (request.method === "POST") {
     try {
-      body = (await req.json()) ?? {};
+      body = (await request.json()) ?? {};
     } catch {
       return json(400, { error: "Invalid JSON body" });
     }
   }
   const action = body.action || url.searchParams.get("action") || "";
-
-  const clientIp =
-    req.headers.get("x-nf-client-connection-ip") ||
-    (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() ||
-    "";
+  const ip = clientIp(request);
 
   try {
-    if (clientIp) {
-      const ipData = await loadData();
+    if (ip) {
+      const ipData = await loadData(env);
       const blocked = Array.isArray(ipData.blockedIps) ? ipData.blockedIps : [];
-      if (blocked.includes(clientIp)) {
+      if (blocked.includes(ip)) {
         return json(403, {
           valid: false,
           error: "This IP address is blocked. Contact @HisenOG for support.",
         });
       }
     }
+
     /* -- Device validation (APK + account tool + site) ------------------- */
     if (action === "validate") {
       const key = normalizeKey(body.key);
       const hwid = String(body.hwid ?? "").trim().toLowerCase();
       if (!key || !hwid) return json(400, { valid: false, message: "Missing key or device id" });
 
-      const data = await loadData();
-      const license = data.licenses.find((item) => item.key === key);
+      const data = await loadData(env);
+      const license = data.licenses.find((item: any) => item.key === key);
       const state = licenseState(license);
       if (state !== "active" && state !== "used") {
         await new Promise((resolve) => setTimeout(resolve, 250));
@@ -137,29 +107,30 @@ export default async function handler(req) {
 
       if (license.hwidBanned) {
         await new Promise((resolve) => setTimeout(resolve, 250));
-        return json(200, { valid: false, message: "This device has been blocked. Contact @HisenOG for support." });
+        return json(200, {
+          valid: false,
+          message: "This device has been blocked. Contact @HisenOG for support.",
+        });
       }
 
       if (!license.shared && license.hwid && license.hwid.toLowerCase() !== hwid) {
         await new Promise((resolve) => setTimeout(resolve, 250));
-        return json(200, { valid: false, message: "HWID doesn't match. Ask @HisenOG for a HWID reset." });
+        return json(200, {
+          valid: false,
+          message: "HWID doesn't match. Ask @HisenOG for a HWID reset.",
+        });
       }
-      license.lastIp = clientIp;
+      license.lastIp = ip;
       if (!license.shared && !license.hwid) {
         license.hwid = hwid;
         license.boundAt = nowSec();
       }
-      await saveData(data);
+      await saveData(env, data);
 
       return json(
         200,
-        {
-          valid: true,
-          plan: license.plan || "standard",
-          expiry: license.expiry || 0,
-          message: "OK",
-        },
-        await unlockHeaders(license),
+        { valid: true, plan: license.plan || "standard", expiry: license.expiry || 0, message: "OK" },
+        await unlockHeaders(env, request, license),
       );
     }
 
@@ -171,13 +142,18 @@ export default async function handler(req) {
         return json(400, { valid: false, message: "Missing username or password" });
       }
 
-      const data = await loadData();
+      const data = await loadData(env);
       const license = data.licenses.find(
-        (item) => item.username && normalizeUsername(item.username) === username,
+        (item: any) => item.username && normalizeUsername(item.username) === username,
       );
       const state = licenseState(license);
 
-      if (!license || state === "revoked" || state === "expired" || !verifyPassword(password, license.passwordHash)) {
+      if (
+        !license ||
+        state === "revoked" ||
+        state === "expired" ||
+        !(await verifyPassword(password, license.passwordHash))
+      ) {
         await new Promise((resolve) => setTimeout(resolve, 300));
         const message =
           state === "deleted"
@@ -196,7 +172,7 @@ export default async function handler(req) {
       }
 
       license.lastLoginAt = nowSec();
-      await saveData(data);
+      await saveData(env, data);
 
       return json(
         200,
@@ -205,10 +181,10 @@ export default async function handler(req) {
           username: license.username,
           plan: license.plan || "standard",
           expiry: license.expiry || 0,
-          session: accountToken(username, license.passwordHash),
+          session: await accountToken(env, username, license.passwordHash),
           message: "OK",
         },
-        await unlockHeaders(license),
+        await unlockHeaders(env, request, license),
       );
     }
 
@@ -218,12 +194,12 @@ export default async function handler(req) {
       const token = String(body.token ?? "");
       if (!username || !token) return json(400, { valid: false, message: "Missing account details" });
 
-      const data = await loadData();
+      const data = await loadData(env);
       const license = data.licenses.find(
-        (item) => item.username && normalizeUsername(item.username) === username,
+        (item: any) => item.username && normalizeUsername(item.username) === username,
       );
       const state = licenseState(license);
-      const expected = license ? accountToken(username, license.passwordHash) : "";
+      const expected = license ? await accountToken(env, username, license.passwordHash) : "";
 
       if (
         !license ||
@@ -249,7 +225,7 @@ export default async function handler(req) {
       }
 
       license.lastLoginAt = nowSec();
-      await saveData(data);
+      await saveData(env, data);
       return json(
         200,
         {
@@ -259,15 +235,15 @@ export default async function handler(req) {
           expiry: license.expiry || 0,
           message: "OK",
         },
-        await unlockHeaders(license),
+        await unlockHeaders(env, request, license),
       );
     }
 
     /* -- Admin endpoints -------------------------------------------------- */
     if (action.startsWith("admin_")) {
-      if (!isAdmin(req)) return json(401, { error: "Unauthorized" });
+      if (!isAdmin(request, env)) return json(401, { error: "Unauthorized" });
 
-      const data = await loadData();
+      const data = await loadData(env);
 
       if (action === "admin_create") {
         const amount = Math.max(1, Math.min(100, parseInt(body.amount, 10) || 1));
@@ -280,7 +256,7 @@ export default async function handler(req) {
         const created = [];
         for (let i = 0; i < amount; i += 1) {
           let key = generateKey();
-          while (data.licenses.some((item) => item.key === key)) key = generateKey();
+          while (data.licenses.some((item: any) => item.key === key)) key = generateKey();
           const license = {
             key,
             plan,
@@ -293,7 +269,7 @@ export default async function handler(req) {
           data.licenses.push(license);
           created.push(license);
         }
-        await saveData(data);
+        await saveData(env, data);
         return json(200, { created });
       }
 
@@ -301,7 +277,7 @@ export default async function handler(req) {
       if (action === "admin_upsert_license") {
         const key = normalizeKey(body.key);
         if (!key) return json(400, { error: "key is required" });
-        let license = data.licenses.find((item) => item.key === key);
+        let license = data.licenses.find((item: any) => item.key === key);
         if (!license) {
           license = { key, plan: "standard", expiry: 0, hwid: "", status: "active", createdAt: nowSec() };
           data.licenses.push(license);
@@ -317,7 +293,14 @@ export default async function handler(req) {
         }
         if (typeof body.hwid === "string") license.hwid = body.hwid.trim().toLowerCase().slice(0, 128);
         if (body.note !== undefined) license.note = String(body.note).slice(0, 200);
-        await saveData(data);
+        if (body.shared !== undefined) {
+          license.shared = Boolean(body.shared);
+          if (license.shared && license.expiry) {
+            const cap = nowSec() + 3 * 86400;
+            if (license.expiry > cap) license.expiry = cap;
+          }
+        }
+        await saveData(env, data);
         return json(200, {
           license: { key: license.key, plan: license.plan, expiry: license.expiry, status: license.status },
         });
@@ -328,19 +311,21 @@ export default async function handler(req) {
         const username = normalizeUsername(body.username);
         const password = String(body.password ?? "");
         if (!/^[a-z0-9_.-]{3,32}$/.test(username)) {
-          return json(400, { error: "Username: 3-32 characters, letters, numbers, dot, dash or underscore." });
+          return json(400, {
+            error: "Username: 3-32 characters, letters, numbers, dot, dash or underscore.",
+          });
         }
         if (password.length < 6) return json(400, { error: "Password must be at least 6 characters." });
-        if (data.licenses.some((item) => item.username && normalizeUsername(item.username) === username)) {
+        if (data.licenses.some((item: any) => item.username && normalizeUsername(item.username) === username)) {
           return json(409, { error: "That username already exists." });
         }
 
         const key = normalizeKey(body.key || body.licenseKey);
-        let license = key ? data.licenses.find((item) => item.key === key) ?? null : null;
+        let license = key ? data.licenses.find((item: any) => item.key === key) ?? null : null;
         if (!license) {
           const durationDays = parseInt(body.durationDays, 10) || 0;
           let fresh = generateKey();
-          while (data.licenses.some((item) => item.key === fresh)) fresh = generateKey();
+          while (data.licenses.some((item: any) => item.key === fresh)) fresh = generateKey();
           license = {
             key: fresh,
             plan: String(body.plan || "standard").slice(0, 32),
@@ -353,10 +338,10 @@ export default async function handler(req) {
         }
 
         license.username = username;
-        license.passwordHash = hashPassword(password);
+        license.passwordHash = await hashPassword(password);
         if (typeof body.email === "string" && body.email.trim()) license.email = body.email.trim().toLowerCase();
         if (body.plan) license.plan = String(body.plan).slice(0, 32);
-        await saveData(data);
+        await saveData(env, data);
         return json(200, {
           account: {
             username,
@@ -370,96 +355,96 @@ export default async function handler(req) {
 
       if (action === "admin_revoke") {
         const key = normalizeKey(body.key);
-        const license = data.licenses.find((item) => item.key === key);
+        const license = data.licenses.find((item: any) => item.key === key);
         if (!license) return json(404, { error: "License not found" });
         license.status = "revoked";
-        await saveData(data);
+        await saveData(env, data);
         return json(200, { revoked: key });
       }
 
       if (action === "admin_reset_hwid") {
         const key = normalizeKey(body.key);
-        const license = data.licenses.find((item) => item.key === key);
+        const license = data.licenses.find((item: any) => item.key === key);
         if (!license) return json(404, { error: "License not found" });
         license.hwid = "";
         license.boundAt = null;
-        await saveData(data);
+        await saveData(env, data);
         return json(200, { reset: key });
       }
 
       if (action === "admin_ban_hwid") {
         const key = normalizeKey(body.key);
-        const license = data.licenses.find((item) => item.key === key);
+        const license = data.licenses.find((item: any) => item.key === key);
         if (!license) return json(404, { error: "License not found" });
         license.hwidBanned = body.banned !== false;
         license.hwidBannedAt = license.hwidBanned ? nowSec() : null;
-        await saveData(data);
+        await saveData(env, data);
         return json(200, { key, banned: license.hwidBanned });
       }
 
       if (action === "admin_reset_password") {
         const key = normalizeKey(body.key);
-        const license = data.licenses.find((item) => item.key === key);
+        const license = data.licenses.find((item: any) => item.key === key);
         if (!license) return json(404, { error: "License not found" });
         const password = String(body.password ?? "");
         if (password.length < 6) return json(400, { error: "Password must be at least 6 characters." });
-        license.passwordHash = hashPassword(password);
-        await saveData(data);
+        license.passwordHash = await hashPassword(password);
+        await saveData(env, data);
         return json(200, { key, reset: true });
       }
 
       if (action === "admin_extend") {
         const key = normalizeKey(body.key);
-        const license = data.licenses.find((item) => item.key === key);
+        const license = data.licenses.find((item: any) => item.key === key);
         if (!license) return json(404, { error: "License not found" });
         const days = Number(body.days);
         if (!Number.isFinite(days) || days === 0) return json(400, { error: "days must be a non-zero number." });
         const base = license.expiry && license.expiry > nowSec() ? license.expiry : nowSec();
         license.expiry = Math.max(0, base + Math.round(days * 86400));
-        await saveData(data);
+        await saveData(env, data);
         return json(200, { key, expiry: license.expiry });
       }
 
       if (action === "admin_delete_account") {
         const key = normalizeKey(body.key);
-        const license = data.licenses.find((item) => item.key === key);
+        const license = data.licenses.find((item: any) => item.key === key);
         if (!license) return json(404, { error: "License not found" });
         delete license.username;
         delete license.passwordHash;
-        await saveData(data);
+        await saveData(env, data);
         return json(200, { key, removed: true });
       }
 
       if (action === "admin_delete") {
         const key = normalizeKey(body.key);
         const before = data.licenses.length;
-        data.licenses = data.licenses.filter((item) => item.key !== key);
+        data.licenses = data.licenses.filter((item: any) => item.key !== key);
         if (data.licenses.length === before) return json(404, { error: "License not found" });
-        await saveData(data);
+        await saveData(env, data);
         return json(200, { key, deleted: true });
       }
 
       if (action === "admin_ban_ip") {
-        const ip = String(body.ip || "").trim();
-        if (!ip) return json(400, { error: "ip is required" });
+        const ipToBan = String(body.ip || "").trim();
+        if (!ipToBan) return json(400, { error: "ip is required" });
         data.blockedIps = Array.isArray(data.blockedIps) ? data.blockedIps : [];
-        if (!data.blockedIps.includes(ip)) data.blockedIps.push(ip);
-        await saveData(data);
-        return json(200, { banned: ip, blockedIps: data.blockedIps });
+        if (!data.blockedIps.includes(ipToBan)) data.blockedIps.push(ipToBan);
+        await saveData(env, data);
+        return json(200, { banned: ipToBan, blockedIps: data.blockedIps });
       }
 
       if (action === "admin_unban_ip") {
-        const ip = String(body.ip || "").trim();
+        const ipToUnban = String(body.ip || "").trim();
         data.blockedIps = (Array.isArray(data.blockedIps) ? data.blockedIps : []).filter(
-          (value) => value !== ip
+          (value: string) => value !== ipToUnban,
         );
-        await saveData(data);
-        return json(200, { unbanned: ip, blockedIps: data.blockedIps });
+        await saveData(env, data);
+        return json(200, { unbanned: ipToUnban, blockedIps: data.blockedIps });
       }
 
       if (action === "admin_list") {
         return json(200, {
-          licenses: data.licenses.map((license) => {
+          licenses: data.licenses.map((license: any) => {
             const { passwordHash, ...rest } = license;
             return { ...rest, state: licenseState(license) };
           }),
@@ -470,12 +455,12 @@ export default async function handler(req) {
         const to = String(body.to ?? "").trim();
         const key = normalizeKey(body.key);
         const build = String(body.build || "site");
-        const license = data.licenses.find((item) => item.key === key);
+        const license = data.licenses.find((item: any) => item.key === key);
         if (!to || !license) return json(400, { error: "Email and license are required" });
-        const links = {
-          site: process.env.BUILD_SITE_URL || "",
-          android: process.env.BUILD_ANDROID_URL || "",
-          "android-tv": process.env.BUILD_ANDROID_TV_URL || "",
+        const links: Record<string, string | undefined> = {
+          site: env.BUILD_SITE_URL,
+          android: env.BUILD_ANDROID_URL,
+          "android-tv": env.BUILD_ANDROID_TV_URL,
         };
         const text =
           `Your MaceFlix account\n\n` +
@@ -484,7 +469,7 @@ export default async function handler(req) {
           `Expiry: ${license.expiry ? new Date(license.expiry * 1000).toUTCString() : "Lifetime"}\n` +
           `Download (${build}): ${links[build] || "ask the seller"}\n\n` +
           `Keep this key private. It locks to the first device that uses it.`;
-        await sendMail(to, "Your MaceFlix account", text);
+        await sendMail(env, to, "Your MaceFlix account", text);
         return json(200, { sent: true });
       }
 
@@ -493,6 +478,6 @@ export default async function handler(req) {
 
     return json(400, { error: "Unknown action" });
   } catch (error) {
-    return json(500, { error: String(error?.message ?? error) });
+    return json(500, { error: String((error as Error)?.message ?? error) });
   }
-}
+};

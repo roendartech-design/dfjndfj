@@ -1,24 +1,26 @@
 /**
  * Shared helpers for the optional SITE_PASSWORD gate.
  *
- * When SITE_PASSWORD is set in the environment, visitors must enter it once
- * and receive an HttpOnly cookie signed with HMAC-SHA256. The password itself
- * never reaches the browser bundle.
+ * When SITE_PASSWORD is set, visitors must enter it once and receive an
+ * HttpOnly cookie signed with HMAC-SHA256. The password itself never reaches
+ * the browser bundle.
  */
+
+import { isSecure, safeEqual, type Env } from "./util.ts";
 
 const COOKIE_NAME = "maceflix_gate";
 const encoder = new TextEncoder();
 
-export function gateEnabled() {
-  return Boolean(process.env.SITE_PASSWORD);
+export function gateEnabled(env: Env): boolean {
+  return Boolean(env.SITE_PASSWORD);
 }
 
-function gateSecret() {
-  return process.env.GATE_SECRET || process.env.SITE_PASSWORD || "";
+function gateSecret(env: Env): string {
+  return env.GATE_SECRET || env.SITE_PASSWORD || "";
 }
 
-export function parseCookies(header) {
-  const out = {};
+export function parseCookies(header: string | null): Record<string, string> {
+  const out: Record<string, string> = {};
   if (!header) return out;
   for (const part of header.split(";")) {
     const index = part.indexOf("=");
@@ -30,19 +32,10 @@ export function parseCookies(header) {
   return out;
 }
 
-export function safeEqual(a, b) {
-  const max = Math.max(a.length, b.length);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < max; i += 1) {
-    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  }
-  return diff === 0;
-}
-
-async function sign(message) {
+async function sign(env: Env, message: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",
-    encoder.encode(gateSecret()),
+    encoder.encode(gateSecret(env)),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
@@ -53,21 +46,24 @@ async function sign(message) {
     .join("");
 }
 
-export async function createGateCookie(ttlMs = 1000 * 60 * 60 * 24 * 30) {
+export async function createGateCookie(
+  env: Env,
+  request: Request,
+  ttlMs = 1000 * 60 * 60 * 24 * 30,
+): Promise<string> {
   const expires = Date.now() + ttlMs;
-  const signature = await sign(String(expires));
+  const signature = await sign(env, String(expires));
   const maxAge = Math.floor(ttlMs / 1000);
-  const deployed = Boolean(process.env.CONTEXT) || (process.env.URL ?? "").startsWith("https");
-  const secure = deployed ? "; Secure" : "";
+  const secure = isSecure(request) ? "; Secure" : "";
   return `${COOKIE_NAME}=${expires}.${signature}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
 }
 
-export async function verifyGateCookie(header) {
-  if (!gateEnabled()) return true;
+export async function verifyGateCookie(env: Env, header: string | null): Promise<boolean> {
+  if (!gateEnabled(env)) return true;
   const raw = parseCookies(header)[COOKIE_NAME];
   if (!raw) return false;
   const [expiresRaw, signature] = raw.split(".");
   const expires = Number(expiresRaw);
   if (!expires || !signature || Number.isNaN(expires) || expires < Date.now()) return false;
-  return safeEqual(await sign(expiresRaw ?? ""), signature);
+  return safeEqual(await sign(env, expiresRaw ?? ""), signature);
 }

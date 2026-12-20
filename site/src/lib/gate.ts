@@ -8,7 +8,7 @@ export interface GateStatus {
 }
 
 export function getGateStatus(): Promise<GateStatus> {
-  return fetch("/.netlify/functions/gate?action=status").then(async (response) => {
+  return fetch("/api/gate?action=status").then(async (response) => {
     const data = (await response.json().catch(() => ({}))) as GateStatus;
     if (!response.ok) throw new Error("Could not check the site lock.");
     return data;
@@ -16,7 +16,7 @@ export function getGateStatus(): Promise<GateStatus> {
 }
 
 export async function unlockWithPassword(password: string): Promise<boolean> {
-  const response = await fetch("/.netlify/functions/gate?action=login", {
+  const response = await fetch("/api/gate?action=login", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ password }),
@@ -50,7 +50,7 @@ export function getDeviceId(): string {
 /** Validates a license key; on success the server sets the gate cookie. */
 export async function unlockWithLicense(key: string): Promise<LicenseResult> {
   try {
-    const response = await fetch("/.netlify/functions/license", {
+    const response = await fetch("/api/license", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ action: "validate", key, hwid: getDeviceId() }),
@@ -73,7 +73,7 @@ export async function unlockWithLicense(key: string): Promise<LicenseResult> {
 /** Signs in with the username/password created by the account tool. */
 export async function loginWithAccount(username: string, password: string): Promise<AccountResult> {
   try {
-    const response = await fetch("/.netlify/functions/license", {
+    const response = await fetch("/api/license", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ action: "login", username, password }),
@@ -98,7 +98,7 @@ export async function loginWithAccount(username: string, password: string): Prom
 /** Re-checks a stored account session; false when the account was revoked/expired. */
 export async function checkAccountSession(username: string, token: string): Promise<boolean> {
   try {
-    const response = await fetch("/.netlify/functions/license", {
+    const response = await fetch("/api/license", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ action: "session", username, token }),

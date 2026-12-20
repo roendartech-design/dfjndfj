@@ -1,1 +1,1 @@
-{"versionCode":66,"versionName":"10.9","url":"https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.9.apk","changelog":"Own MaceFlix license system (accounts and keys), separate Series section, renew and support flow, HWID controls.","force":false}
+{"versionCode":67,"versionName":"10.10","url":"https://raw.githubusercontent.com/roendartech-design/dfjndfj/main/MaceFlix-10.10.apk","changelog":"License server moved to Cloudflare Pages, shared 3-day trial keys, Moviebox server in the web app, signed 10.10 release.","force":false}

@@ -1,9 +1,10 @@
-import { gateEnabled, verifyGateCookie } from "../shared/gate.mjs";
+import { gateEnabled, verifyGateCookie } from "../_shared/gate.ts";
+import { json, type Env } from "../_shared/util.ts";
 
 /**
  * Server-side TMDB proxy.
  *
- * The browser never sees TMDB credentials: they live in Netlify env vars
+ * The browser never sees TMDB credentials: they live in Pages secrets
  * (TMDB_ACCESS_TOKEN or TMDB_API_KEY). Only known endpoints and query
  * parameters are forwarded, which keeps this from becoming an open proxy.
  */
@@ -45,33 +46,23 @@ const ALLOWED_PARAMS = new Set([
   "append_to_response",
 ]);
 
-function json(status, data, headers = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store",
-      ...headers,
-    },
-  });
-}
+export const onRequest = async (context: { request: Request; env: Env }): Promise<Response> => {
+  const { request, env } = context;
+  if (request.method !== "GET") return json(405, { error: "Method not allowed" });
 
-export default async function handler(req) {
-  if (req.method !== "GET") return json(405, { error: "Method not allowed" });
-
-  if (gateEnabled() && !(await verifyGateCookie(req.headers.get("cookie")))) {
+  if (gateEnabled(env) && !(await verifyGateCookie(env, request.headers.get("cookie")))) {
     return json(401, { error: "Locked" });
   }
 
-  const url = new URL(req.url);
+  const url = new URL(request.url);
   const path = url.searchParams.get("path") ?? "";
 
   if (!ALLOWED_PATHS.some((pattern) => pattern.test(path))) {
     return json(400, { error: "Unsupported TMDB path" });
   }
 
-  const token = process.env.TMDB_ACCESS_TOKEN;
-  const apiKey = process.env.TMDB_API_KEY;
+  const token = env.TMDB_ACCESS_TOKEN;
+  const apiKey = env.TMDB_API_KEY;
   if (!token && !apiKey) {
     return json(503, { error: "The movie catalogue is not configured on this deployment." });
   }
@@ -86,7 +77,7 @@ export default async function handler(req) {
   if (!target.searchParams.has("language")) target.searchParams.set("language", "en-US");
   if (!token && apiKey) target.searchParams.set("api_key", apiKey);
 
-  let upstream;
+  let upstream: Response;
   try {
     upstream = await fetch(target, {
       headers: token
@@ -102,7 +93,8 @@ export default async function handler(req) {
     status: upstream.status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": upstream.ok && !gateEnabled() ? "public, max-age=300, s-maxage=900" : "private, no-store",
+      "cache-control":
+        upstream.ok && !gateEnabled(env) ? "public, max-age=300, s-maxage=900" : "private, no-store",
     },
   });
-}
+};

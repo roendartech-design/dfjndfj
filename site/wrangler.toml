@@ -1,0 +1,20 @@
+name = "maceflix"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+# License/account store (replaces Netlify Blobs).
+[[kv_namespaces]]
+binding = "LICENSES"
+id = "56efedc749ca4b33b21c39ef576569b2"
+
+[vars]
+SMTP_HOST = "smtp.gmail.com"
+SMTP_PORT = "587"
+SMTP_TLS = "true"
+BUILD_SITE_URL = "https://maceflix.pages.dev"
+
+# Secrets are never committed. Set them with `wrangler pages secret put`:
+#   SITE_PASSWORD, GATE_SECRET, ADMIN_PASSWORD, TMDB_ACCESS_TOKEN,
+#   SMTP_USERNAME, SMTP_PASSWORD, SMTP_FROM, MOVIEBOX_API_URL,
+#   MOVIEBOX_API_TOKEN, DISCORD_WEBHOOK_URL

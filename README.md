@@ -1,31 +1,21 @@
-# MaceFlix update feed
+# MaceFlix
 
-This folder is what gets pushed to the public repo `roendartech-design/dfjndfj`.
-It contains only the update manifest and the signed APK:
+MaceFlix web app, license API and signed Android release.
 
-- `version.json` - read by the app on startup (FEED_URL in UpdateChecker.kt)
-- `MaceFlix-7.9.apk` - the signed release APK users download
+- Live site: https://maceflix.pages.dev
+- Web app + Cloudflare Pages Functions: `site/`
+- Signed APK: `MaceFlix-10.10.apk`
+- Update manifest: `version.json`
 
-## Push it
+The site is built with Vite + React and deployed to Cloudflare Pages. Licenses live in
+the `LICENSES` KV namespace; the admin/license API is at `/api/license`.
 
-Run these commands in PowerShell (GitHub asks for your credentials the first time):
+## Release the APK
 
-```powershell
-cd C:\Users\RoendarGLS\Documents\Standaardproject\AnyFilm-main\update-feed
-git init
-git add version.json MaceFlix-7.9.apk
-git commit -m "MaceFlix 7.9"
-git branch -M main
-git remote add origin https://github.com/roendartech-design/dfjndfj.git
-git push -u origin main
-```
+1. Build `:app:assembleRelease` in the Android project.
+2. Copy the signed APK here as `MaceFlix-<version>.apk`.
+3. Bump `version.json` (`versionCode`, `versionName`, `url`, `changelog`).
+4. Commit and push.
 
-## Releasing a new version later
-
-1. Build it: `.\gradlew.bat :app:assembleRelease`
-2. Copy `app\build\outputs\apk\release\app-release.apk` here as `MaceFlix-<version>.apk`
-3. Bump `versionCode` / `versionName` / `url` / `changelog` in `version.json`
-4. `git add . ; git commit -m "MaceFlix <version>" ; git push`
-
-> IMPORTANT: never push the app source or `release-key.jks`, `key.properties`,
-> and never commit API keys to a public repo. Only the APK + version.json belong here.
+> Never commit `.env`, `.dev.vars`, `release-key.jks`, `key.properties` or API keys.
+> Only the signed APK, `version.json` and the site source belong in this repo.

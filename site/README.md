@@ -4,8 +4,8 @@
 
 A premium black-and-crimson streaming web app for movies, series and anime, with five local
 profiles, a personal list, watch history, Continue Watching, a downloads manager and PWA install.
-Built as a static Vite + React app with Netlify Functions for the server-side pieces, so it deploys
-to Netlify out of the box.
+Built as a static Vite + React app with Cloudflare Pages Functions for the server-side pieces, so
+it deploys to Cloudflare Pages out of the box.
 
 ---
 
@@ -17,8 +17,8 @@ cp .env.example .env        # then fill in TMDB_ACCESS_TOKEN (or TMDB_API_KEY)
 npm run dev                 # http://localhost:5173
 ```
 
-`npm run dev` also serves the Netlify Functions (via a small Vite middleware), so the whole app
-works locally without `netlify dev`.
+`npm run dev` also serves the Pages Functions (via a small Vite middleware), so the whole app
+works locally without `wrangler pages dev`.
 
 ### Scripts
 
@@ -31,23 +31,51 @@ works locally without `netlify dev`.
 | `npm run typecheck`| TypeScript check                                     |
 | `npm run icons`    | Regenerate the PWA icons                             |
 
-## Deploying to Netlify
+## Deploying to Cloudflare Pages
 
-1. Push the project to a repository and connect it in Netlify (or run `netlify deploy --prod`).
-2. Add the environment variables under **Site settings → Environment variables**:
+1. Create the Pages project once and the KV namespace used for licenses:
 
-| Variable            | Required | Purpose                                              |
-| ------------------- | -------- | ---------------------------------------------------- |
-| `TMDB_ACCESS_TOKEN` | yes (or API key) | TMDB catalogue, used only by `netlify/functions/tmdb.mjs` |
-| `TMDB_API_KEY`      | alternative | Used if no access token is set                  |
-| `SITE_PASSWORD`     | optional | Password gate for private distributions               |
-| `GATE_SECRET`       | optional | Separate signing secret for the gate cookie            |
-| `ADMIN_PASSWORD`    | optional | Admin token for the license API and account tool      |
-| `SMTP_HOST` etc.    | optional | Gmail SMTP for account emails (`SMTP_PASSWORD`, …)     |
+   ```powershell
+   wrangler pages project create maceflix --production-branch main
+   wrangler kv namespace create LICENSES
+   ```
 
-3. Deploy. `netlify.toml` publishes `dist`, bundles `netlify/functions`, adds the SPA fallback and
-   the security headers (CSP, HSTS, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy,
-   Permissions-Policy).
+   Put the namespace id in `wrangler.toml` (binding `LICENSES`).
+
+2. Add the server-side values as Pages secrets (never commit them):
+
+   ```powershell
+   wrangler pages secret put TMDB_ACCESS_TOKEN --project-name maceflix
+   wrangler pages secret put SITE_PASSWORD --project-name maceflix
+   wrangler pages secret put GATE_SECRET --project-name maceflix
+   wrangler pages secret put ADMIN_PASSWORD --project-name maceflix
+   wrangler pages secret put SMTP_USERNAME --project-name maceflix
+   wrangler pages secret put SMTP_PASSWORD --project-name maceflix
+   wrangler pages secret put SMTP_FROM --project-name maceflix
+   wrangler pages secret put MOVIEBOX_API_URL --project-name maceflix
+   ```
+
+   `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS` and the build links live in `[vars]` in
+   `wrangler.toml`. `TMDB_API_KEY` can be used instead of `TMDB_ACCESS_TOKEN`.
+
+3. Build and deploy:
+
+   ```powershell
+   npm run build
+   npm run deploy
+   ```
+
+   Pages serves `dist`, bundles `functions/`, and applies `public/_headers` (CSP, HSTS,
+   `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy). Deep links fall
+   back to `404.html`, which is a copy of the SPA shell.
+
+### Moviebox provider
+
+Server 2 uses the self-hosted Moviebox-API (`MOVIEBOX_API_URL`). The Pages Function
+`functions/api/moviebox/[[path]].ts` resolves a title (search → detail → stream), renders a
+same-origin player, and proxies MP4 Range requests. The host and optional
+`MOVIEBOX_API_TOKEN` never reach the browser. The API must be reachable from Cloudflare's
+edge (a public HTTPS URL or a tunnel); `127.0.0.1` only works during local development.
 
 ### Android app
 
@@ -60,10 +88,10 @@ demand, never at boot.
 
 ```
 index.html               Vite entry
-netlify.toml             Build, redirects, security headers
-netlify/functions/       tmdb.mjs · gate.mjs · license.mjs
-netlify/shared/          gate.mjs (HMAC cookie helpers) · licenses.mjs (license store)
-public/                  manifest, service worker, icons, favicon
+wrangler.toml            Pages project, KV binding, non-secret vars
+functions/api/           tmdb · gate · license · integrations · moviebox
+functions/_shared/       gate (HMAC cookie) · licenses (KV store) · util
+public/                  manifest, service worker, icons, favicon, headers
 src/
   app/                   providers + router (App.tsx)
   components/            layout, cards, rows, hero, modal, PIN pad, states…
@@ -86,15 +114,14 @@ IndexedDB). There is no MaceFlix account and nothing is uploaded.
 
 ### Playback
 
-`src/player/servers.ts` only lists sources that can legally play the content:
+`src/config/sources.ts` registers the switcher servers:
 
+- **Server 1** - the CineSrc embed.
+- **Server 2** - the self-hosted Moviebox-API, resolved and proxied by
+  `functions/api/moviebox/[[path]].ts`.
 - **Official Trailer** - the official YouTube trailer from TMDB metadata, embedded through
   `youtube-nocookie.com`.
-- **Licensed Stream** - only if you map a title to an authorized HTTPS video URL in
-  `src/config/sources.ts`.
-
-The CineSrc / BingeAPI / EmbedMaster style embeds are intentionally **not** included: they are not
-licensed distributors of the films in the catalogue. Don't add them.
+- **Licensed Stream** - only if you map a title to an authorized HTTPS video URL.
 
 The player remembers the last server, supports fullscreen, TV season/episode selection,
 previous/next episode, retry, loading and error states, and a landscape-friendly layout.
@@ -108,7 +135,7 @@ IndexedDB, and supports cancel and delete. Protected streams are never extracted
 ### Optional password gate
 
 Set `SITE_PASSWORD` in the environment to require a password once per browser. The check happens
-in `gate.mjs`; the browser receives an HttpOnly HMAC-signed cookie and never sees the password.
+in `functions/api/gate.ts`; the browser receives an HttpOnly HMAC-signed cookie and never sees the password.
 Leave it unset for a public site. If the gate cannot be checked, the app fails closed; a recently
 verified status is cached so an installed PWA can still open its shell offline.
 
@@ -116,19 +143,21 @@ A valid license key or account also unlocks the same gate.
 
 ### License keys & accounts
 
-`netlify/functions/license.mjs` is the license API behind the account tool and the site gate,
-backed by `netlify/shared/licenses.mjs`:
+`functions/api/license.ts` is the license API behind the account tool and the site gate,
+backed by `functions/_shared/licenses.ts`:
 
-- Keys look like `MFX-XXXX-XXXX-XXXX-XXXX`. Records live in **Netlify Blobs** on Netlify and in
-  a gitignored local file during `vite dev`.
+- Keys look like `MFX-XXXX-XXXX-XXXX-XXXX`. Records live in the **LICENSES** KV namespace
+  (binding in `wrangler.toml`). `vite dev` uses an in-memory store for the dev process.
 - `POST { action: "validate", key, hwid }` checks a key and binds it to the first device.
+  Shared trial keys never lock to a HWID and are capped at 3 days.
 - `POST { action: "login", username, password }` signs in an account created by the account
-  tool. Passwords are stored as salted scrypt hashes, never in plain text.
+  tool. Passwords are stored as salted PBKDF2 hashes, never in plain text.
 - A successful validate/login sets the same signed gate cookie the password gate uses. Its
   lifetime is capped by the license expiry, so an expired account locks the site again.
 - Admin actions require the `x-admin-token` header equal to `ADMIN_PASSWORD`:
   `admin_create`, `admin_upsert_license`, `admin_create_account`, `admin_revoke`,
-  `admin_reset_hwid`, `admin_list`, `admin_email`.
+  `admin_reset_hwid`, `admin_ban_ip`, `admin_unban_ip`, `admin_delete`, `admin_list`,
+  `admin_email` (plus the HWID/password/extend helpers).
 - `admin_email` sends account details through `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`,
   `SMTP_PASSWORD`, `SMTP_FROM` and `SMTP_TLS`.
 
@@ -158,7 +187,7 @@ app works without either service.
 
 > **Key hygiene:** your build prompt contained live API keys and tokens in plain text. Rotate
 > every key that has been shared, keep the prompt out of any public repository, and put real
-> values only in `.env` (gitignored) or the Netlify UI.
+> values only in `.env`/`.dev.vars` (gitignored) or the Cloudflare dashboard.
 
 ## Attribution
 

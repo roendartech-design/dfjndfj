@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
-import { netlifyFunctionsDev } from "./scripts/vite-netlify-dev.ts";
+import { pagesFunctionsDev } from "./scripts/vite-pages-dev.ts";
 
 export default defineConfig(({ mode }) => {
   // Make every variable from .env (not just VITE_*) available to the
@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [react(), netlifyFunctionsDev()],
+    plugins: [react(), pagesFunctionsDev()],
     build: {
       sourcemap: false,
     },

@@ -30,6 +30,15 @@ export const EMBED_SERVERS: EmbedServer[] = [
     buildTv: (id, s, e) =>
       `https://cinesrc.st/embed/tv/${id}?s=${s}&e=${e}&autoplay=true&color=%23e50914`,
   },
+  {
+    // Self-hosted Moviebox-API, bridged through the Pages Function so the
+    // API host stays server-side and the MP4 is proxied same-origin.
+    id: "moviebox",
+    label: "2",
+    buildMovie: (id) => `/api/moviebox/player?tmdb=${encodeURIComponent(String(id))}&type=movie`,
+    buildTv: (id, s, e) =>
+      `/api/moviebox/player?tmdb=${encodeURIComponent(String(id))}&type=tv&season=${s}&episode=${e}`,
+  },
 ];
 
 const LAST_SERVER_KEY = "maceflix:last-server";

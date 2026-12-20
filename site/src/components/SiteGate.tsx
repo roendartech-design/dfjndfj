@@ -38,7 +38,7 @@ function clearGateCache(): void {
 /**
  * Optional access gate. Visitors sign in with the username and password
  * created by the MaceFlix account tool; the check happens in the license
- * Netlify Function and the browser only ever receives a signed cookie.
+ * Pages Function and the browser only ever receives a signed cookie.
  */
 export function SiteGate({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<GateStatus | null>(null);

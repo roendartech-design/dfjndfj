@@ -15,11 +15,11 @@ import type {
 /**
  * Client for the TMDB catalogue.
  *
- * All requests go through the Netlify Function at /.netlify/functions/tmdb,
+ * All requests go through the Pages Function at /api/tmdb,
  * which holds the credentials server-side. The browser never sees a TMDB key.
  */
 
-const API_PATH = "/.netlify/functions/tmdb";
+const API_PATH = "/api/tmdb";
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
 export type ImageSize = "w185" | "w300" | "w500" | "w780" | "w1280" | "original";

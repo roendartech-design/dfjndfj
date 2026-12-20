@@ -13,7 +13,7 @@ interface AdminLicense {
 }
 
 async function callLicense(body: Record<string, unknown>, token: string): Promise<any> {
-  const response = await fetch("/.netlify/functions/license", {
+  const response = await fetch("/api/license", {
     method: "POST",
     headers: { "content-type": "application/json", "x-admin-token": token },
     body: JSON.stringify(body),
