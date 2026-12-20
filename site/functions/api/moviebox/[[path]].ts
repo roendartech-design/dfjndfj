@@ -247,8 +247,16 @@ function playerErrorHtml(message: string): string {
 <body><div class="card"><div class="brand">MACE<span>FLIX</span></div><h1>Moviebox is unavailable</h1><p>${escapeHtml(message)}</p></div></body></html>`;
 }
 
+function bestSource(stream: any): string | null {
+  const sources: any[] = Array.isArray(stream?.sources) ? stream.sources : [];
+  if (!sources.length) return null;
+  const score = (source: any) => parseInt(String(source?.resolution ?? "").replace(/\D/g, ""), 10) || 0;
+  return String([...sources].sort((a, b) => score(b) - score(a))[0]?.url ?? "") || null;
+}
+
 function playerHtml(resolved: Resolved): string {
-  const hasSource = Array.isArray(resolved.stream?.sources) && resolved.stream.sources.length > 0;
+  const direct = bestSource(resolved.stream);
+  const hasSource = Boolean(direct);
   const proxy = `/api/moviebox/proxy?${proxyQuery(resolved)}`;
   const subtitle =
     resolved.season > 0 ? `Season ${resolved.season} · Episode ${resolved.episode}` : "Movie";
@@ -282,7 +290,23 @@ function playerHtml(resolved: Resolved): string {
 <main>
 ${
   hasSource
-    ? `<video controls autoplay playsinline preload="metadata" src="${escapeHtml(proxy)}"></video>`
+    ? `<video id="mf-video" controls autoplay playsinline preload="metadata" referrerpolicy="no-referrer" src="${escapeHtml(
+        direct,
+      )}"></video>
+<script>
+(function () {
+  var video = document.getElementById("mf-video");
+  var proxy = ${JSON.stringify(proxy)};
+  var triedProxy = false;
+  video.addEventListener("error", function () {
+    if (triedProxy) return;
+    triedProxy = true;
+    video.src = proxy;
+    video.load();
+    video.play().catch(function () {});
+  });
+})();
+</script>`
     : `<div class="empty"><h1>No stream found</h1><p>Moviebox matched “${escapeHtml(
         resolved.title,
       )}” but returned no playable source for this episode. Try another server or episode.</p></div>`
@@ -373,7 +397,7 @@ export const onRequest = async (context: {
           "content-type": "text/html; charset=utf-8",
           "cache-control": "private, no-store",
           "content-security-policy":
-            "default-src 'none'; style-src 'unsafe-inline'; media-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'self'",
+            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src 'self' https:; img-src 'self' data:; base-uri 'none'; frame-ancestors 'self'",
         },
       });
     }
