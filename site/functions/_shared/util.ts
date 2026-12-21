@@ -23,6 +23,7 @@ export interface Env {
   MOVIEBOX_API_URL?: string;
   MOVIEBOX_API_TOKEN?: string;
   ELEVENLABS_API_KEY?: string;
+  ELEVENLABS_DUBBING_API_KEY?: string;
   DISCORD_WEBHOOK_URL?: string;
   CF_PAGES?: string;
   [key: string]: unknown;

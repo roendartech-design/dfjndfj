@@ -16,7 +16,7 @@ const API = "https://api.elevenlabs.io/v1";
 const DAILY_LIMIT = 2;
 
 async function eleven(env: Env, path: string, init: RequestInit = {}): Promise<Response> {
-  const key = env.ELEVENLABS_API_KEY;
+  const key = env.ELEVENLABS_DUBBING_API_KEY || env.ELEVENLABS_API_KEY;
   if (!key) throw new Error("ElevenLabs is not configured on this deployment.");
   const headers = new Headers(init.headers);
   headers.set("xi-api-key", key);
