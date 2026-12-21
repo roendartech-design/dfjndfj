@@ -4,6 +4,7 @@ import {
   Film,
   Home,
   LogOut,
+  Mic2,
   Search,
   Settings,
   Sparkles,
@@ -86,6 +87,9 @@ function ProfileMenu() {
           </button>
           <button type="button" role="menuitem" onClick={() => go("/downloads")}>
             <Download size={16} /> Downloads
+          </button>
+          <button type="button" role="menuitem" onClick={() => go("/dub")}>
+            <Mic2 size={16} /> AI Dubbing
           </button>
           <button type="button" role="menuitem" onClick={() => go("/settings")}>
             <Settings size={16} /> Settings

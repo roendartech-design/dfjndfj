@@ -1,6 +1,7 @@
 import { Readable } from "node:stream";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin, PreviewServer, ViteDevServer } from "vite";
+import { onRequest as dubbing } from "../functions/api/dubbing.ts";
 import { onRequest as gate } from "../functions/api/gate.ts";
 import { onRequest as integrations } from "../functions/api/integrations.ts";
 import { onRequest as license } from "../functions/api/license.ts";
@@ -14,6 +15,7 @@ const ROUTES: { pattern: RegExp; handler: Handler }[] = [
   { pattern: /^\/api\/license\/?$/, handler: license },
   { pattern: /^\/api\/tmdb\/?$/, handler: tmdb },
   { pattern: /^\/api\/integrations\/?$/, handler: integrations },
+  { pattern: /^\/api\/dubbing\/?$/, handler: dubbing },
   { pattern: /^\/api\/moviebox(?:\/(.*))?\/?$/, handler: moviebox },
 ];
 

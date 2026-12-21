@@ -14,6 +14,7 @@ import { installDeterrents } from "../lib/deterrents";
 import { AnimePage, MoviesPage, SeriesPage } from "../pages/CataloguePages";
 import { DetailsPage } from "../pages/DetailsPage";
 import { DownloadPage } from "../pages/DownloadPage";
+import { DubPage } from "../pages/DubPage";
 import { DownloadsPage } from "../pages/DownloadsPage";
 import { HomePage } from "../pages/HomePage";
 import { InstallPage } from "../pages/InstallPage";
@@ -58,6 +59,7 @@ export function App() {
                         <Route path="/search" element={<SearchPage />} />
                         <Route path="/my-list" element={<MyListPage />} />
                         <Route path="/downloads" element={<DownloadsPage />} />
+                        <Route path="/dub" element={<DubPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
             <Route path="/admin" element={<AdminPage />} />
                         <Route path="/title/:type/:id" element={<DetailsPage />} />
