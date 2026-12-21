@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Languages, Loader2, Mic2, Play, TriangleAlert } from "lucide-react";
 
 const LANGUAGES = [
@@ -43,10 +44,11 @@ interface DubStatus {
 }
 
 export function DubPage() {
-  const [sourceUrl, setSourceUrl] = useState("");
+  const [params] = useSearchParams();
+  const [sourceUrl, setSourceUrl] = useState(params.get("source") ?? "");
   const [target, setTarget] = useState("hi");
   const [sourceLang, setSourceLang] = useState("");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(params.get("name") ?? "");
   const [jobId, setJobId] = useState("");
   const [status, setStatus] = useState<DubStatus | null>(null);
   const [error, setError] = useState<string | null>(null);

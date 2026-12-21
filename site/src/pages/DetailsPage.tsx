@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Clock, Play, Plus, Star } from "lucide-react";
+import { ArrowLeft, Check, Clock, Mic2, Play, Plus, Star } from "lucide-react";
 import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useLibrary } from "../app/LibraryProvider";
@@ -172,6 +172,13 @@ export function DetailsPage() {
               </button>
               <button type="button" className="btn btn-secondary" onClick={save} aria-pressed={saved}>
                 {saved ? <Check size={17} /> : <Plus size={17} />} My List
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => navigate(`/dub?name=${encodeURIComponent(title.title)}`)}
+              >
+                <Mic2 size={17} /> Dub
               </button>
             </div>
 

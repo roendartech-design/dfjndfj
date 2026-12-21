@@ -94,6 +94,8 @@ export const onRequest = async (context: { request: Request; env: Env }): Promis
       form.set("target_lang", target);
       form.set("name", name);
       form.set("num_speakers", "0");
+      // The free ElevenLabs tier only accepts watermarked dubs.
+      form.set("watermark", "true");
       if (sourceLang) form.set("source_lang", sourceLang);
 
       const upstream = await eleven(env, "/dubbing", { method: "POST", body: form });
